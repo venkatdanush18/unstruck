@@ -1,0 +1,24 @@
+{
+  "name": "Unstruck — Gesture Instruments",
+  "short_name": "Unstruck",
+  "description": "Play six holographic 3D instruments and Air Strings with your bare hands using a webcam.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#09090a",
+  "theme_color": "#09090a",
+  "icons": [
+    {
+      "src": "./docs/images/unstruck-icon.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

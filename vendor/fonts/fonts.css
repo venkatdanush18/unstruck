@@ -1,0 +1,8 @@
+/* Urbanist (SIL Open Font License, see ../licenses). Used where the computer has no Apple or Windows system font. */
+@font-face {
+  font-family: "Urbanist";
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url("./urbanist-latin.woff2") format("woff2");
+}

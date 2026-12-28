@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en" data-look="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#09090a" />
+    <meta name="description" content="Unstruck is a camera-driven music instrument with six gesture-playable 3D instrument modes and Air Strings — works in your browser on macOS, Windows, and Linux." />
+    <title>Unstruck</title>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="./docs/images/unstruck-icon.png" />
+    <link rel="stylesheet" href="./vendor/fonts/fonts.css" />
+    <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./looks.css" />
+  </head>
+  <body>
+    <svg class="icon-set" aria-hidden="true">
+      <symbol id="brand-mark" viewBox="-8 -8 216 216"><rect x="-3.5" y="3" width="27" height="137" rx="13.5" fill="currentColor" fill-opacity=".45"/><rect x="26.5" y="56" width="27" height="120" rx="13.5" fill="currentColor" fill-opacity=".45"/><rect x="56.5" y="96" width="27" height="97" rx="13.5" fill="currentColor" fill-opacity=".45"/><rect x="86.5" y="106" width="27" height="92" rx="13.5" fill="currentColor"/><rect x="116.5" y="96" width="27" height="97" rx="13.5" fill="currentColor" fill-opacity=".45"/><rect x="146.5" y="56" width="27" height="120" rx="13.5" fill="currentColor" fill-opacity=".45"/><rect x="176.5" y="3" width="27" height="137" rx="13.5" fill="currentColor" fill-opacity=".45"/></symbol>
+      <symbol id="icon-air" viewBox="0 0 32 32"><path d="M3 9c8-5 18 5 26 0M3 16c8-5 18 5 26 0M3 23c8-5 18 5 26 0" /></symbol>
+      <symbol id="icon-guitar" viewBox="0 0 32 32"><path d="m18 14 9.5-9.5M25 3l4 4M17.5 11.5c-2-1.5-5-1.3-6.5.8-1 1.5-1.5 2.3-3.5 2.9-4 1.3-5 6-2 9.5 3.3 3.2 8.5 2.6 9.9-1.4.7-2 1.4-2.6 2.9-3.5 2.2-1.5 2.7-4.5 1.2-6.8" /><circle cx="12" cy="20" r="2.3" /></symbol>
+      <symbol id="icon-synth" viewBox="0 0 32 32"><path d="M3 6h26v20H3zM3 15h26M9 15v11M16 15v11M23 15v11M20 10.5h6" /><circle cx="8" cy="10.5" r="1.6" /><circle cx="14" cy="10.5" r="1.6" /></symbol>
+      <symbol id="icon-metal" viewBox="0 0 32 32"><path d="m17 15 10-10M25 3l4 4M17 15l1.5 3.5L28 23l-11 .5L8.5 30l.5-11L3 9l9.5 4.5z" /></symbol>
+      <symbol id="icon-piano" viewBox="0 0 32 32"><path d="M4 25V9c0-4 5-6 9-4 3 1.5 4 5 8 5.5 4 .4 7 1 7 5V25zM4 19h24M10 19v6M16 19v6M22 19v6M7 25v4M25 25v4" /></symbol>
+      <symbol id="icon-bass" viewBox="0 0 32 32"><path d="M18 14 28 4M24 3l5 5M26 1.5l4 4M17 11c-2-3-6-3-7.5-.5-.8 1.6-1.2 3-3 4C2.5 16.8 2 22 5 25.5c3.5 3.5 9 2.8 11-1.5.9-2 2-2.5 3.5-3.3 2.8-1.6 2.5-5.2.5-6.7M9 23l6-6" /></symbol>
+      <symbol id="icon-drums" viewBox="0 0 32 32"><circle cx="16" cy="21" r="8" /><circle cx="16" cy="21" r="4.5" /><path d="M4 9h9M8.5 9v18M20 7h9M24.5 7v20M12 13.5 10.5 9M20 13.5 21.5 7" /></symbol>
+      <symbol id="icon-lock" viewBox="0 0 32 32"><path d="M7 14h18v14H7zM11 14V9.5a5 5 0 0 1 10 0V14M16 19v4" /></symbol>
+    </svg>
+    <div class="app" id="app" inert>
+      <header class="topbar">
+        <div class="center-line">
+          <div class="readout" id="guitar-hud"><strong id="guitar-note-copy">Ready</strong><span id="guitar-fret-copy"></span></div>
+          <div class="gesture-hint" id="gesture-hint" role="status"><span class="hint-symbol" id="hint-symbol" aria-hidden="true"></span><span id="hint-copy"></span></div>
+          <div class="alert" id="alert" role="alert" hidden><span id="alert-copy"></span><button class="alert-action" id="alert-action" type="button" hidden></button></div>
+        </div>
+        <div class="session-state" id="session-state" role="status"><span class="state-dot" aria-hidden="true"></span><span id="session-label"></span></div>
+      </header>
+
+      <main class="playfield" id="playfield" aria-label="Playing area">
+        <video id="camera" class="camera" autoplay muted playsinline aria-label="Mirrored live camera view"></video>
+        <canvas id="string-layer" class="layer string-layer" aria-hidden="true"></canvas>
+        <canvas id="guitar-hologram" class="layer guitar-hologram" role="img" aria-label="Blue and white 3D instrument hologram"></canvas>
+        <section class="center-message" id="center-message" aria-live="polite">
+          <h1>Make a string</h1>
+          <p>Pinch with both hands close together, stretch them apart, then let go. Sweep across it to play.</p>
+        </section>
+        <div class="deck-zone" id="deck-zone" aria-hidden="true">Pinch here to use the bar</div>
+        <div class="trash-target" id="trash-target" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"></path></svg><span>Drop to delete</span></div>
+        <div class="trash-target academy-trash-zone" id="academy-trash-zone" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"></path></svg><span>Drop here</span></div>
+        <dl class="diagnostics" id="diagnostics" hidden></dl>
+      </main>
+
+      <aside class="side" aria-label="Panel">
+        <section class="side-card rack" id="sound-rack" aria-hidden="true" aria-labelledby="rack-title">
+          <div class="panel-top"><h2 id="rack-title">Guitar sound</h2><button class="ghost-button" id="sound-close" type="button">Close</button></div>
+          <div class="sound-list" role="group" aria-labelledby="rack-title">
+            <button class="guitar-tone-chip" type="button" data-guitar-tone="0" aria-pressed="true">Clean</button>
+            <button class="guitar-tone-chip" type="button" data-guitar-tone="1" aria-pressed="false">Crunch</button>
+            <button class="guitar-tone-chip" type="button" data-guitar-tone="2" aria-pressed="false">Lead</button>
+          </div>
+          <div class="knobs">
+            <div class="knob" data-knob="amp" role="slider" tabindex="0" aria-label="Volume" aria-valuemin="0" aria-valuemax="100"><span class="knob-dial" aria-hidden="true"></span><span class="knob-name">Volume</span><output id="amp-value"></output></div>
+            <div class="knob" data-knob="room" role="slider" tabindex="0" aria-label="Room" aria-valuemin="0" aria-valuemax="100"><span class="knob-dial" aria-hidden="true"></span><span class="knob-name">Room</span><output id="room-value"></output></div>
+            <div class="knob" data-knob="sustain" role="slider" tabindex="0" aria-label="Sustain" aria-valuemin="0" aria-valuemax="100"><span class="knob-dial" aria-hidden="true"></span><span class="knob-name">Sustain</span><output id="sustain-value"></output></div>
+            <div class="knob" data-knob="vibrato" role="slider" tabindex="0" aria-label="Vibrato" aria-valuemin="0" aria-valuemax="100"><span class="knob-dial" aria-hidden="true"></span><span class="knob-name">Vibrato</span><output id="vibrato-value"></output></div>
+          </div>
+          <button class="switch-row" id="easy-play-button" type="button" role="switch" aria-checked="true"><span><strong>Easy play</strong><small id="easy-play-copy">Chords and notes stay in key</small></span><span class="switch-track" aria-hidden="true"></span></button>
+          <canvas class="level-meter" id="level-meter" role="img" aria-label="Output level"></canvas>
+        </section>
+
+        <section class="side-card tone-controls" id="tone-controls" aria-hidden="true" aria-label="More">
+          <div class="panel-top"><h2>More</h2><button class="ghost-button" id="tone-close" type="button">Close</button></div>
+          <div class="panel-group">
+            <h3>Play along</h3>
+            <button class="switch-row" id="metronome-button" data-action="metronome" type="button" aria-pressed="false"><span><strong>Metronome</strong></span><span class="beats" id="beats" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="switch-track" aria-hidden="true"></span></button>
+            <div class="tone-row"><span>Tempo</span><button id="tempo-down" data-action="tempo-down" type="button" aria-label="Lower tempo">−</button><output id="tempo-copy">92 BPM</output><button id="tempo-up" data-action="tempo-up" type="button" aria-label="Raise tempo">+</button></div>
+            <button class="value-row" id="scale-button" data-action="scale" type="button"><span>Key</span><strong id="scale-label">A MINOR</strong></button>
+          </div>
+          <div class="panel-group">
+            <h3>Learn</h3>
+            <div class="button-row"><button class="ghost-button" id="academy-button" data-action="academy" type="button" aria-pressed="false">Lessons <small id="academy-launch-copy"></small></button><button class="ghost-button" id="help-button" type="button">Help</button></div>
+          </div>
+          <details class="panel-group" id="advanced">
+            <summary>Advanced</summary>
+            <button class="switch-row" id="extras-button" type="button" role="switch" aria-checked="false"><span><strong>Extra hand gestures</strong><small>Poses, claps, mutes and moving strings</small></span><span class="switch-track" aria-hidden="true"></span></button>
+            <button class="switch-row" id="voice-lock-button" type="button" aria-pressed="false"><span><strong>Lock instrument</strong><small id="voice-lock-status">Off</small></span><span class="switch-track" aria-hidden="true"></span></button>
+            <label class="check-row"><span>Left-handed</span><input id="swap-hands" type="checkbox" /></label>
+            <label class="field-row"><span>Camera</span><select id="camera-select"><option value="">Default camera</option></select></label>
+            <div class="tone-row"><span>Pinch</span><button type="button" data-tune="sensitivity" data-step="-1" aria-label="Lower pinch sensitivity">−</button><output id="sensitivity-copy">36%</output><button type="button" data-tune="sensitivity" data-step="1" aria-label="Raise pinch sensitivity">+</button></div>
+            <div class="tone-row"><span>Smoothing</span><button type="button" data-tune="smoothing" data-step="-1" aria-label="Less smoothing, faster response">−</button><output id="smoothing-value">50%</output><button type="button" data-tune="smoothing" data-step="1" aria-label="More smoothing, steadier hands">+</button></div>
+            <div class="button-row"><button class="ghost-button" id="calibration-button" data-action="calibrate-open" type="button" disabled>Calibrate pinch</button><button class="ghost-button" id="diagnostics-button" type="button" aria-pressed="false">Stats</button></div>
+            <label class="field-row"><span>Setup</span><select id="setup-select"><option value="">LOAD SETUP</option></select></label>
+            <div class="button-row"><button class="ghost-button" id="setup-save-button" type="button">Save</button><button class="ghost-button" id="setup-export-button" type="button">Export</button><button class="ghost-button" id="setup-import-button" type="button">Import</button><input id="setup-import-file" type="file" accept="application/json,.json" hidden /></div>
+            <label class="field-row"><span>MIDI to</span><select id="midi-select"><option value="">First device</option></select></label>
+            <div class="button-row"><button class="ghost-button" id="midi-button" data-action="midi" type="button" aria-pressed="false">MIDI OUT</button><button class="ghost-button" id="clear-take-button" data-action="clear-take" type="button">Clear loop</button></div>
+          </details>
+        </section>
+
+        <section class="side-card gesture-academy" id="gesture-academy" aria-hidden="true" aria-labelledby="academy-title">
+          <div class="side-top"><span id="academy-eyebrow">ENTER INSTRUMENT</span><span id="academy-progress-label">01 / 19</span></div>
+          <div class="progress-track"><span id="academy-progress"></span></div>
+          <canvas id="academy-hologram" class="academy-hologram" role="img" aria-label="Animated hologram showing the gesture to copy"></canvas>
+          <h2 id="academy-title">Enter Guitar</h2>
+          <p class="side-copy" id="academy-copy">Show one finger and hold it steady.</p>
+          <div class="side-status" id="academy-status" role="status"><span class="state-dot" aria-hidden="true"></span><span id="academy-status-copy">SHOW ONE FINGER</span></div>
+          <button class="primary-button" id="academy-next-button" type="button" disabled>Try it to go on</button>
+          <div class="side-actions">
+            <button class="ghost-button" id="academy-back-button" type="button">Back</button>
+            <button class="ghost-button" id="academy-skip-button" type="button">Skip</button>
+            <button class="ghost-button" id="academy-home-button" type="button">Leave</button>
+          </div>
+        </section>
+
+        <section class="side-card calibration-panel" id="calibration-panel" aria-hidden="true" aria-labelledby="calibration-title">
+          <div class="side-top"><span>Calibration</span><button class="ghost-button" id="calibration-close" type="button">Close</button></div>
+          <div class="progress-track"><span id="calibration-progress"></span></div>
+          <h2 id="calibration-title">Fit your pinch</h2>
+          <p class="side-copy" id="calibration-copy">Hold one hand toward the camera. We’ll learn your relaxed hand shape, then your pinch.</p>
+          <div class="pinch-meter" role="img" aria-label="Live distance between your thumb and index finger"><span class="pinch-meter-zone" id="pinch-meter-zone"></span><span class="pinch-meter-needle" id="pinch-meter-needle"></span></div>
+          <div class="pinch-meter-labels" aria-hidden="true"><span>pinched</span><span id="pinch-meter-copy">Show a hand to test it</span><span>open</span></div>
+          <div class="side-status" id="calibration-status" role="status">Two quick steps, about 4 seconds</div>
+          <div class="calibration-actions" id="calibration-actions">
+            <button class="primary-button" id="calibration-start" data-action="calibrate-start" type="button">Start calibration</button>
+            <button class="ghost-button" id="calibration-default" data-action="calibrate-default" type="button">Use the 36% default</button>
+          </div>
+          <button class="primary-button" id="calibration-finish" data-action="calibrate-close" type="button" hidden>Done</button>
+        </section>
+      </aside>
+
+      <footer class="bar control-deck deck-tools" aria-label="Controls">
+        <div class="voice-list glass" role="group" aria-label="Instrument">
+          <button class="voice-chip" type="button" data-voice="guitar" aria-pressed="false" title="Guitar (key 1)"><svg class="icon"><use href="#icon-guitar" /></svg><strong>Guitar</strong><small class="extra-only">one finger</small></button>
+          <button class="voice-chip" type="button" data-voice="synth" aria-pressed="false" title="Synth (key 2)"><svg class="icon"><use href="#icon-synth" /></svg><strong>Synth</strong><small class="extra-only">two fingers</small></button>
+          <button class="voice-chip" type="button" data-voice="metal" aria-pressed="false" title="Metal (key 3)"><svg class="icon"><use href="#icon-metal" /></svg><strong>Metal</strong><small class="extra-only">three fingers</small></button>
+          <button class="voice-chip" type="button" data-voice="piano" aria-pressed="false" title="Piano (key 4)"><svg class="icon"><use href="#icon-piano" /></svg><strong>Piano</strong><small class="extra-only">four fingers</small></button>
+          <button class="voice-chip" type="button" data-voice="bass" aria-pressed="false" title="Bass (key 5)"><svg class="icon"><use href="#icon-bass" /></svg><strong>Bass</strong><small class="extra-only">thumb up</small></button>
+          <button class="voice-chip" type="button" data-voice="drums" aria-pressed="false" title="Drums (key 6)"><svg class="icon"><use href="#icon-drums" /></svg><strong>Drums</strong><small class="extra-only">fist</small></button>
+          <button class="voice-chip" id="instrument-exit" type="button" aria-pressed="false" title="Air Strings (key 0)"><svg class="icon"><use href="#icon-air" /></svg><strong>Air Strings</strong><small class="extra-only">both palms</small></button>
+        </div>
+        <div class="bar-tools glass">
+          <button class="tool-button" id="clear-strings-button" type="button" hidden>Clear</button>
+          <button class="tool-button record-button" id="record-button" data-action="record" type="button" aria-pressed="false" title="Record (key R)"><span class="rec-dot" aria-hidden="true"></span><strong id="record-label">Record</strong></button>
+          <button class="tool-button" id="loop-button" data-action="loop" type="button" aria-pressed="false" title="Loop (key L)" disabled><strong id="loop-label">Loop</strong><span class="loop-track" aria-hidden="true"><span id="loop-progress"></span></span></button>
+          <button class="tool-button" id="sound-button" type="button" aria-expanded="false" aria-controls="sound-rack" title="Sound (key S)">Sound</button>
+          <button class="tool-button" id="tone-button" data-action="tone" type="button" aria-expanded="false" aria-controls="tone-controls">More</button>
+        </div>
+      </footer>
+    </div>
+
+    <div class="launch-screen" id="launch-screen">
+      <div class="launch-top"><div class="brand"><svg class="brand-mark" aria-hidden="true"><use href="#brand-mark" /></svg><strong>Unstruck</strong></div></div>
+      <div class="launch-window">
+        <canvas class="launch-hologram" id="launch-hologram" role="img" aria-label="Rotating hologram of the highlighted instrument"></canvas>
+        <div class="launch-copy">
+          <h1 id="launch-voice">Guitar</h1>
+          <p id="launch-how"></p>
+          <p class="permission-error" id="permission-error" role="alert"></p>
+          <div class="launch-actions">
+            <button class="start-button play-button" id="launch-play-button" type="button"><span data-start-label>Play</span></button>
+            <button class="start-button learn-button" id="quick-start-button" type="button"><span data-start-label>Learn the three moves</span></button>
+          </div>
+          <small>Uses your camera. The video stays on this computer.</small>
+        </div>
+      </div>
+      <div class="instrument-launch-grid glass" role="group" aria-label="Pick an instrument">
+        <button class="start-button" id="guitar-mode-button" data-launch-instrument="guitar" type="button"><svg class="icon"><use href="#icon-guitar" /></svg><strong data-start-label>Guitar</strong></button>
+        <button class="start-button" id="synth-mode-button" data-launch-instrument="synth" type="button"><svg class="icon"><use href="#icon-synth" /></svg><strong data-start-label>Synth</strong></button>
+        <button class="start-button" id="metal-mode-button" data-launch-instrument="metal" type="button"><svg class="icon"><use href="#icon-metal" /></svg><strong data-start-label>Metal</strong></button>
+        <button class="start-button" id="piano-mode-button" data-launch-instrument="piano" type="button"><svg class="icon"><use href="#icon-piano" /></svg><strong data-start-label>Piano</strong></button>
+        <button class="start-button" id="bass-mode-button" data-launch-instrument="bass" type="button"><svg class="icon"><use href="#icon-bass" /></svg><strong data-start-label>Bass</strong></button>
+        <button class="start-button" id="drums-mode-button" data-launch-instrument="drums" type="button"><svg class="icon"><use href="#icon-drums" /></svg><strong data-start-label>Drums</strong></button>
+        <button class="start-button" id="start-button" type="button"><svg class="icon"><use href="#icon-air" /></svg><strong data-start-label>Air Strings</strong></button>
+      </div>
+    </div>
+
+    <div class="guide-panel" id="guide-panel" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="guide-title">
+      <div class="guide-inner">
+        <div class="panel-top"><h2 id="guide-title">Three moves</h2><button class="ghost-button" id="guide-close" type="button">Close</button></div>
+        <dl class="moves">
+          <div><dt>Strum</dt><dd>Guitar, Metal, Bass. Your left hand picks the chord along the neck. Your right hand sweeps across the strings.</dd></div>
+          <div><dt>Tap</dt><dd>Piano, Drums. Move a finger or hand down onto a key or drum.</dd></div>
+          <div><dt>Pinch</dt><dd>Synth. Pinch on a key and hold. Slide to change the note, let go to stop.</dd></div>
+        </dl>
+        <p class="side-copy">Air Strings: pinch with both hands close together, stretch them apart and let go. Sweep across the string to play it.</p>
+        <details>
+          <summary>Keyboard and foot pedals</summary>
+          <dl>
+            <div><dt><kbd>1</kbd> to <kbd>6</kbd>, <kbd>0</kbd></dt><dd>Instruments, Air Strings</dd></div>
+            <div><dt><kbd>PgUp</kbd> <kbd>PgDn</kbd></dt><dd>Previous or next instrument</dd></div>
+            <div><dt><kbd>R</kbd> <kbd>L</kbd></dt><dd>Record, loop</dd></div>
+            <div><dt><kbd>S</kbd> <kbd>T</kbd> <kbd>E</kbd></dt><dd>Sound panel, next sound, Easy play</dd></div>
+            <div><dt><kbd>M</kbd> <kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Metronome, tempo</dd></div>
+            <div><dt><kbd>Space</kbd></dt><dd>Kick drum</dd></div>
+            <div><dt><kbd>K</kbd> <kbd>P</kbd></dt><dd>Lock the instrument, pause Air Strings</dd></div>
+            <div><dt><kbd>A</kbd> <kbd>C</kbd> <kbd>D</kbd></dt><dd>Lessons, calibrate, stats</dd></div>
+            <div><dt><kbd>Esc</kbd></dt><dd>Close a panel</dd></div>
+          </dl>
+        </details>
+        <details>
+          <summary>Extra hand gestures</summary>
+          <p class="side-copy">Off unless you turn them on under More, Advanced.</p>
+          <dl>
+            <div><dt>Mute</dt><dd>Strum with a fist on Guitar or Metal.</dd></div>
+            <div><dt>Bass pinch</dt><dd>Pinch a string to pluck it.</dd></div>
+            <div><dt>Piano chord</dt><dd>Bring the whole hand down.</dd></div>
+            <div><dt>Synth brightness</dt><dd>Raise your hand while you hold a note.</dd></div>
+            <div><dt>Pick by pose</dt><dd>From Air Strings, hold up one to four fingers, a thumb or a fist. While playing, hold <kbd>Shift</kbd> as well.</dd></div>
+            <div><dt>Air Strings</dt><dd>Raise both open palms to go back there. One clap pauses, two clear. Hold one palm open and pinch a string to move it. Pinch a string for one second, then drop it in the bin.</dd></div>
+            <div><dt>Lock</dt><dd>Two thumbs up for 0.8 seconds.</dd></div>
+          </dl>
+        </details>
+      </div>
+    </div>
+    <div class="gesture-cursor" id="gesture-cursor" aria-hidden="true"></div>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,36 @@
+{
+  "name": "unstruck",
+  "version": "1.1.0",
+  "description": "Play six blue-and-white holographic 3D instruments and Air Strings with your bare hands — offline-capable, zero-install web app plus macOS, Windows, and Linux launchers.",
+  "private": false,
+  "type": "module",
+  "license": "SEE LICENSE IN LICENSE",
+  "author": "Venkat's Tech",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/venkatdanush18/unstruck.git"
+  },
+  "keywords": [
+    "music",
+    "gesture-control",
+    "mediapipe",
+    "threejs",
+    "web-audio",
+    "hand-tracking",
+    "hologram",
+    "instrument",
+    "midi",
+    "pwa"
+  ],
+  "scripts": {
+    "start": "node server.mjs",
+    "launch": "node launch.mjs",
+    "check": "node scripts/check.mjs",
+    "test": "node --test",
+    "measure": "node scripts/measure-holograms.mjs",
+    "build:mac": "bash desktop-app/build-app.sh"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
