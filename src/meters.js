@@ -2,6 +2,7 @@
 import { levelMeter, loopProgress } from "./dom.js";
 import { loopShare } from "./looper.js";
 import { look } from "./looks.js";
+import { moveLogo } from "./motion.js";
 import { state } from "./state.js";
 
 const screen = { canvas: levelMeter, context: levelMeter.getContext("2d") };
@@ -41,6 +42,7 @@ export function drawMeters(now) {
   // From -48 dB to full level.
   const share = Math.max(0, Math.min(1, 1 + 20 * Math.log10(loudest + 1e-6) / 48));
   level = Math.max(share, level - 0.05);
+  moveLogo(level, now);
   peak = Math.max(share, peak - 0.012);
   if (levelMeter.width) drawLevel(screen);
   loopProgress.style.transform = `scaleX(${loopShare().toFixed(3)})`;

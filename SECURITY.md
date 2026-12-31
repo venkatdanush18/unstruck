@@ -1,11 +1,28 @@
-# Security Policy
+# Security and privacy
 
-## Privacy & Architecture
+## What stays on your computer
 
-Unstruck processes camera frames, MediaPipe hand/pose tracking, microphone clap detection, and Web Audio synthesis **100% locally in the browser**. No video, audio, or biometric data leaves your device.
+- **Camera and hand tracking.** Pictures are used at once and not stored, unless you press Film or Record a video.
+- **Microphone.** Used only while you record, or for claps if you turn the extra gestures on.
+- **Recordings, stars, set lists and setups.** Stored on your computer.
 
-`server.mjs` binds strictly to `127.0.0.1`, blocks path traversal outside the app root, allows only `GET`/`HEAD`, and sets `X-Content-Type-Options: nosniff`.
+Unstruck has no tracking, no ads and no analytics.
 
-## Reporting a Vulnerability
+## What can go online
 
-Please report security issues privately through a **GitHub Security Advisory** on this repository rather than opening a public issue. Include steps to reproduce, impact, OS/browser/Node version, and a minimal proof of concept if available.
+Only an online account, which is optional and switched off until its owner sets it up ([docs/ACCOUNT_SETUP.md](docs/ACCOUNT_SETUP.md)). It stores your name, email, stars, set list and the recordings you choose to save.
+
+The secret riff is a lock for one computer, like a short PIN. Do not rely on it to protect secrets.
+
+## The desktop app
+
+- The page runs in a sandbox, without access to your files, and may ask only for the camera, microphone, MIDI and full screen.
+- Links to websites open in your normal browser.
+- **Bring Work Over from Browser** opens a page on your own computer for a moment. It uses a one-time address and closes when the copy is finished.
+- The downloads have no paid certificate, so macOS and Windows show a warning. Get them only from [Releases](https://github.com/venkatdanush18/unstruck/releases), and compare them with `SHA256SUMS.txt` if you want to be sure.
+
+The local server for developers answers only your own computer (`127.0.0.1`) and serves only the project folder.
+
+## Report a weakness
+
+Please do not open a public issue. Use [Report a vulnerability](https://github.com/venkatdanush18/unstruck/security/advisories/new) and say how to repeat it and what an attacker could do. Only the newest version gets fixes.

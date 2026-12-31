@@ -1,9 +1,11 @@
 // On-screen labels, hints and simple control-deck state.
 import {
-  academyButton, centerMessage, clearStringsButton, extrasButton, gestureHint, guidePanel, guitarHud, hintCopy, hintSymbol,
-  easyPlayButton, easyPlayCopy, instrumentExitButton, knobs, rack, rackTitle, scaleButton, scaleLabel, sensitivityCopy, sessionLabel, sessionState,
-  smoothingCopy, soundButton, soundButtons, soundList, toneButton, toneControls, voiceButtons, voiceLockButton, voiceLockStatus,
+  academyButton, centerMessage, clearStringsButton, extrasButton, gestureHint, guitarHud, hintCopy, hintSymbol,
+  droneButton, easyPlayButton, easyPlayCopy, fingersButton, fingersCopy, fingersTitle, instrumentExitButton, knobs, rack, rackTitle, scaleButton, scaleLabel, sensitivityCopy, sessionLabel, sessionState,
+  smoothingCopy, soundButton, soundButtons, soundList, stageButton, stagePanel, toneButton, toneControls, voiceButtons, voiceLockButton, voiceLockStatus,
 } from "./dom.js";
+import { droneVoices } from "./indian.js";
+import { stopDrone } from "./indian-sounds.js";
 import { stopLoop, stopRecording } from "./looper.js";
 import { savePreference } from "./preferences.js";
 import { instrumentSounds, isInstrumentMode, scaleModes, state, strings, tone, voiceNames } from "./state.js";
@@ -96,22 +98,24 @@ export function updateDeck() {
   academyButton.setAttribute("aria-pressed", String(state.academyMode));
   // Drums have no pitch, so a key or Easy play would do nothing there.
   scaleButton.disabled = playing && state.activeMode === "drums";
-  easyPlayButton.disabled = !playing || state.activeMode === "drums";
+  easyPlayButton.disabled = !playing || drumVoices.has(state.activeMode);
+  droneButton.hidden = !playing || !droneVoices.has(state.activeMode);
+  droneButton.setAttribute("aria-checked", String(state.drone));
+  updateFingersUI();
   updateSoundUI();
   voiceLockButton.classList.toggle("is-active", state.voiceLocked);
   voiceLockButton.setAttribute("aria-pressed", String(state.voiceLocked));
   voiceLockStatus.textContent = state.voiceLocked ? "Only the lock can change it" : "Off";
 }
 
-export function openGuide() {
-  guidePanel.classList.add("is-open");
-  guidePanel.setAttribute("aria-hidden", "false");
-  guidePanel.querySelector("button").focus();
-}
+const drumVoices = new Set(["drums", "dholak", "tabla"]);
 
-export function closeGuide() {
-  guidePanel.classList.remove("is-open");
-  guidePanel.setAttribute("aria-hidden", "true");
+// The tanpura that plays softly behind sitar and harmonium.
+export function setDrone(on) {
+  state.drone = on;
+  savePreference("unstruck-tanpura", on ? "1" : "0");
+  if (!on) stopDrone();
+  droneButton.setAttribute("aria-checked", String(on));
 }
 
 // Lowest value, highest value and step of each knob.
@@ -182,19 +186,24 @@ function openPanel(panel, button, open) {
 }
 
 export function toggleToneControls(open = !toneControls.classList.contains("is-open")) {
-  if (open) openPanel(rack, soundButton, false);
+  if (open) { openPanel(rack, soundButton, false); openPanel(stagePanel, stageButton, false); }
   openPanel(toneControls, toneButton, open);
 }
 
 export function toggleSound(open = !rack.classList.contains("is-open")) {
-  if (open) openPanel(toneControls, toneButton, false);
+  if (open) { openPanel(toneControls, toneButton, false); openPanel(stagePanel, stageButton, false); }
   openPanel(rack, soundButton, open);
 }
 
+export function toggleStagePanel(open = !stagePanel.classList.contains("is-open")) {
+  if (open) { openPanel(toneControls, toneButton, false); openPanel(rack, soundButton, false); }
+  openPanel(stagePanel, stageButton, open);
+}
+
 // Extra gestures add poses, claps, mutes and moving strings on top of plain playing.
-export function setExtras(on) {
+export function setExtras(on, keep = true) {
   state.extras = on;
-  savePreference("resonance-extra-gestures", on ? "1" : "");
+  if (keep) savePreference("resonance-extra-gestures", on ? "1" : "");
   document.body.classList.toggle("has-extras", on);
   extrasButton.setAttribute("aria-checked", String(on));
 }
@@ -232,11 +241,29 @@ export function loadSounds(sounds) {
   updateSoundUI();
 }
 
-export function setEasyPlay(on, announce = true) {
+function updateFingersUI() {
+  const drums = drumVoices.has(state.activeMode);
+  fingersButton.hidden = !["guitar", "metal", "bass", "drums", "dholak", "tabla", "sitar"].includes(state.activeMode);
+  fingersButton.setAttribute("aria-checked", String(state.fingers));
+  fingersTitle.textContent = drums ? state.activeMode === "drums" ? "One finger, one drum" : "One finger, one stroke" : "One finger, one string";
+  fingersCopy.textContent = state.fingers ? drums ? "Move the whole hand to hit where you aim" : "Move the whole hand to strum" : drums ? "You hit the drum under your hand" : "You pluck the strings you cross";
+}
+
+// Finger playing: each finger has its own string or drum.
+export function setFingers(on, announce = true) {
+  state.fingers = on;
+  state.fingerLights = [];
+  savePreference("unstruck-fingers", on ? "1" : "0");
+  updateFingersUI();
+  if (announce) showHint(on ? "FINGER PLAYING ON · ONE FINGER FOR EACH STRING OR DRUM" : "FINGER PLAYING OFF · MOVE YOUR WHOLE HAND", "♪", 2400);
+}
+
+// keep: remember the choice for next time. A lesson only borrows it.
+export function setEasyPlay(on, announce = true, keep = true) {
   state.assist = on;
   state.chord = null;
   state.chordZone = null;
-  savePreference("resonance-easy-play", on ? "1" : "0");
+  if (keep) savePreference("resonance-easy-play", on ? "1" : "0");
   easyPlayButton.setAttribute("aria-checked", String(on));
   easyPlayCopy.textContent = on ? "Chords and notes stay in key" : "Every fret and key is free";
   if (announce) showHint(on ? "EASY PLAY ON · CHORDS AND NOTES STAY IN KEY" : "EASY PLAY OFF · FRET SINGLE STRINGS, EVERY KEY IS FREE", "♪", 2400);

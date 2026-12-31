@@ -3,20 +3,20 @@
 import { neckAngle } from "./src/geometry.js";
 import { createProjector, lightUp, playableParts } from "./src/hologram/light.js";
 import { blend, createHand, poses } from "./src/hologram/hand.js";
-import { builders, drumIds } from "./src/hologram/models.js";
+import { builders } from "./src/hologram/models.js";
 import { createNotes } from "./src/hologram/notes.js";
 import { createStagecraft } from "./src/hologram/stagecraft.js";
 import * as THREE from "./vendor/three/three.module.js";
 
-const neckModes = new Set(["guitar", "metal", "bass"]);
+const neckModes = new Set(["guitar", "metal", "bass", "sitar"]);
 const { clamp } = THREE.MathUtils;
 // Where the strumming hand plays, on the upright model. This point sits on the player's hip.
 const strumY = -0.68;
 const assemblyTime = 1050;
 
-// Building a model takes a moment, so the launch screen, the stage and the Academy share one copy.
+// Building a model takes a moment, so the band, the launch screen, the stage and the Academy share one copy.
 const built = new Map();
-const modelFor = (mode) => {
+export const modelFor = (mode) => {
   if (!built.has(mode)) built.set(mode, builders[mode]());
   return built.get(mode);
 };
@@ -142,7 +142,7 @@ export async function createInstrumentHologram(canvas, { teaching = false, music
     }
     const at = screenToWorld(center);
     // Wide enough that neighboring keys and pads are further apart than a fingertip's tracking error.
-    const [width, reach, top, bottom] = { piano: [4.9, 2.5, 0.9, 1.6], synth: [4.5, 2.2, 0.9, 1.45], drums: [4.6, 1.9, 1.75, 1.7] }[currentMode];
+    const [width, reach, top, bottom] = { piano: [4.9, 2.5, 0.9, 1.6], synth: [4.5, 2.2, 0.9, 1.45], drums: [4.6, 1.9, 1.75, 1.7], dholak: [4.9, 1.9, 1.6, 1.3], tabla: [4.7, 1.9, 1.3, 1.6], harmonium: [4.5, 2.2, 1.3, 1.45] }[currentMode];
     const scale = clamp(span * reach / width, 0.6, 1.5);
     // Keep the playable part inside the picture even when the player stands close or off to one side.
     const lowest = -visibleHeight / 2 + bottom * scale + 0.15;
@@ -173,7 +173,8 @@ export async function createInstrumentHologram(canvas, { teaching = false, music
   }
 
   function getDrumTargets() {
-    const { data } = getModel("drums");
+    const { data } = getModel(currentMode);
+    if (!data.pads) return [];
     const at = projection();
     return data.pads.map(({ id, position: [x, y, z], radius, flat = 1 }) => {
       const point = at(x, y, z);
@@ -214,11 +215,12 @@ export async function createInstrumentHologram(canvas, { teaching = false, music
   const holdKeys = (indexes) => { held = indexes; };
   const pluckString = (index, velocity = 1) => ring(index + 1, velocity);
   function hitDrum(id, velocity = 1) {
-    const part = drumIds.indexOf(id) + 1;
-    if (!part || currentMode !== "drums") return;
+    const { data, values, stagecraft } = getModel(currentMode);
+    const part = (data.ids?.indexOf(id) ?? -1) + 1;
+    if (!part) return;
     ring(part, velocity);
-    getModel("drums").values.uPress.value[part] = Math.min(1.3, velocity * 1.2);
-    getModel("drums").stagecraft.pulse(velocity);
+    values.uPress.value[part] = Math.min(1.3, velocity * 1.2);
+    stagecraft.pulse(velocity);
   }
 
   function setFretting(contacts = []) {
@@ -247,6 +249,7 @@ export async function createInstrumentHologram(canvas, { teaching = false, music
     const acts = {
       "guitar-play": ["fret", "strum"], "metal-play": ["fret", "strum"], "bass-play": ["fret", "strum"],
       "synth-play": ["pinch"], "piano-play": ["tap", "tap"], "drums-play": ["hit", "hit"],
+      "dholak-play": ["tap", "tap"], "tabla-play": ["tap", "tap"], "sitar-play": ["fret", "tap"], "harmonium-play": ["tap", "tap"],
       lock: ["thumb", "thumb"], "air-return": ["open", "open"], create: ["held pinch", "held pinch"],
       "air-play": ["point"], move: ["open", "held pinch"], trash: ["pinch"], clear: ["open", "open"], complete: ["open", "open"],
     };
@@ -308,15 +311,15 @@ export async function createInstrumentHologram(canvas, { teaching = false, music
     } else if (teachingGesture === "synth-play") {
       left.position.x = Math.sin(time * 0.00145) * 0.52;
       left.rotation.z = Math.sin(time * 0.00145) * 0.12;
-    } else if (["guitar-play", "metal-play", "bass-play"].includes(teachingGesture)) {
+    } else if (["guitar-play", "metal-play", "bass-play", "sitar-play"].includes(teachingGesture)) {
       // Along the neck for a new chord, and straight across the strings for a strum.
       const slide = Math.sin(time * 0.0011) * 0.16;
       left.position.x -= slide * 0.81;
       left.position.y += slide * 0.58;
-      const sweep = Math.sin(time * 0.004) * 0.24;
+      const sweep = teachingGesture === "sitar-play" ? 0 : Math.sin(time * 0.004) * 0.24;
       right.position.x += sweep * 0.58;
       right.position.y += sweep * 0.81;
-    } else if (teachingGesture === "piano-play") {
+    } else if (["piano-play", "harmonium-play", "dholak-play", "tabla-play"].includes(teachingGesture)) {
       left.position.y += beat(0.003) * 0.075;
       right.position.y += beat(0.003, 1.6) * 0.075;
     } else if (teachingGesture === "drums-play") {
@@ -342,7 +345,7 @@ export async function createInstrumentHologram(canvas, { teaching = false, music
     group.scale.set(size * side, size, size);
   }
 
-  function animateParts({ values, targets }, time, elapsed) {
+  function animateParts({ values, targets, data }, time, elapsed) {
     targets.fill(0);
     for (const index of held) targets[index + 1] = 1;
     for (const [index, until] of tapped) {
@@ -355,7 +358,7 @@ export async function createInstrumentHologram(canvas, { teaching = false, music
     for (let id = 1; id < playableParts; id += 1) {
       energy[id] = Math.max(energy[id] * fade, targets[id] * 0.75);
       if (energy[id] < 0.004) energy[id] = 0;
-      press[id] += (targets[id] - press[id]) * (currentMode === "drums" ? move * 0.5 : move);
+      press[id] += (targets[id] - press[id]) * (data.ids ? move * 0.5 : move);
     }
   }
 
@@ -384,6 +387,34 @@ export async function createInstrumentHologram(canvas, { teaching = false, music
     empty = false;
   }
 
+  // The player's own hands, drawn as light in front of the instrument. Seen from the front by the camera, shown as from the player's eyes.
+  const ownHands = new Map();
+  function setHands(hands, { x, y, width, height }) {
+    for (const [id, own] of ownHands) if (!hands.some((hand) => hand.id === id)) own.group.visible = false;
+    if (!hands.length) return;
+    for (const { id, landmarks } of hands) {
+      if (!landmarks) continue;
+      if (!ownHands.has(id)) {
+        const made = createHand();
+        scene.add(made.group);
+        ownHands.set(id, { ...made, points: Array.from({ length: 21 }, () => new THREE.Vector3()) });
+      }
+      const own = ownHands.get(id);
+      const fresh = !own.group.visible;
+      own.group.visible = true;
+      own.values.uTime.value = performance.now() % 1e6;
+      const across = width / canvas.getBoundingClientRect().height * visibleHeight;
+      landmarks.forEach((mark, index) => {
+        const depth = 1.1 + (mark.z || 0) * across * 0.8;
+        const nearer = 1 - depth / camera.position.z;
+        const flat = screenToWorld({ x: x + (1 - mark.x) * width, y: y + mark.y * height });
+        own.points[index].lerp(handSpot.set(flat.x * nearer, flat.y * nearer, depth), fresh ? 1 : 0.6);
+      });
+      own.track(own.points);
+    }
+  }
+  const handSpot = new THREE.Vector3();
+
   // Sends up a music symbol from a point on the page.
   function raiseNote(point, velocity = 0.8, time = performance.now()) {
     const { x, y } = screenToWorld(point);
@@ -393,13 +424,14 @@ export async function createInstrumentHologram(canvas, { teaching = false, music
 
   // Air Strings has no instrument model: only the symbols are drawn, and nothing at all while there are none.
   function renderNotes(time) {
-    if (!notes || (empty && !notes.busy())) return;
+    const handsShown = [...ownHands.values()].some((own) => own.group.visible);
+    if (!notes || (empty && !notes.busy() && !handsShown)) return;
     const { group } = getModel(currentMode);
     group.visible = false;
     notes.update(time, camera.position.z);
     projector.render(scene, camera, time % 1e6);
     group.visible = true;
-    empty = !notes.busy();
+    empty = !notes.busy() && !handsShown;
   }
 
   // Launch screen: one instrument turning slowly.
@@ -425,6 +457,6 @@ export async function createInstrumentHologram(canvas, { teaching = false, music
   sizeObserver.observe(canvas);
   return {
     render, setInstrument, setPose, getStringSegments, getKeyTargets, getDrumTargets, hitTest, playKey, holdKeys, releaseKeys, hitDrum, pluckString,
-    setFretting, setWave, setLesson, showHandsOnly, showcase, lowerResolution, raiseNote, renderNotes, clearNotes, dispose, getInstrument: () => currentMode,
+    setFretting, setWave, setLesson, showHandsOnly, showcase, lowerResolution, raiseNote, renderNotes, setHands, clearNotes, dispose, getInstrument: () => currentMode,
   };
 }

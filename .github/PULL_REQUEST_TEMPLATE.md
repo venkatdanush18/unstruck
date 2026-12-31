@@ -1,11 +1,10 @@
-## Summary
+## What changes for a player
 
-Describe what changed and why.
+## Why
 
-## Checks
+## Checked
 
-- [ ] `npm run check` passes
-- [ ] `npm test` passes
-- [ ] `npm run measure` passes (if holograms or `theme.js` changed)
-- [ ] Tested affected instrument(s) with a live camera (if applicable)
-- [ ] Dark-mode aesthetic preserved; new audio assets credited in `public/samples/CREDITS.md`
+- [ ] `npm run check` and `npm test` pass
+- [ ] `npm run measure` passes (only for `src/hologram/` or `theme.js`)
+- [ ] Tried with a real camera: which instrument and computer?
+- [ ] New sounds, models or libraries are credited

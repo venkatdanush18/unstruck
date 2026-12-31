@@ -1,7 +1,7 @@
 {
   "name": "unstruck",
-  "version": "1.1.0",
-  "description": "Play six blue-and-white holographic 3D instruments and Air Strings with your bare hands — offline-capable, zero-install web app plus macOS, Windows, and Linux launchers.",
+  "version": "1.5.0",
+  "description": "Play real instruments in the air with a camera and your bare hands.",
   "private": false,
   "type": "module",
   "license": "SEE LICENSE IN LICENSE",

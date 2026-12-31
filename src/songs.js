@@ -1,0 +1,87 @@
+// Lessons and songs for Learn. Every tune here is traditional or in the public domain, except the ones marked "Unstruck", written for this app.
+// Pure data and functions, tested in tests/practice.test.mjs. Times are beats from the start of the song.
+import { indianLead, indianPath } from "./indian-songs.js";
+import { scaleModes } from "./state.js";
+import { readTune } from "./tune.js";
+
+export { readTune };
+
+export const lowestKey = 48;
+const families = { piano: "keys", synth: "keys", guitar: "chords", metal: "chords", bass: "chords", drums: "drums", dholak: "drums", tabla: "drums", sitar: "neck", harmonium: "keys" };
+export const familyOf = (voice) => families[voice];
+
+// "C C F:2" - chords of the key by name, one bar each unless a length in beats is given.
+function readChords(text, names, barLength) {
+  let beat = 0;
+  return text.trim().split(/\s+/).map((word) => {
+    const [name, length] = word.split(":");
+    const chord = { beat, length: Number(length ?? barLength), id: names.indexOf(name) };
+    if (chord.id < 0) throw new Error(`Unknown chord ${name}`);
+    beat += chord.length;
+    return chord;
+  });
+}
+const inC = ["C", "Dm", "Em", "F", "G", "Am", "Bdim"];
+const inAm = ["Am", "Bdim", "C", "Dm", "Em", "F", "G"];
+const inEm = ["Em", "F#dim", "G", "Am", "Bm", "C", "D"];
+
+// One bar of drums as rows of hits, repeated for the whole song. Positions are beats within the bar.
+const drumBar = (rows, bars, barLength = 4) => Array.from({ length: bars }, (_, bar) => Object.entries(rows).flatMap(([id, beats]) => beats.map((beat) => ({ beat: bar * barLength + beat, length: 0.5, id })))).flat().sort((a, b) => a.beat - b.beat);
+const every = (chords, spacing) => chords.flatMap(({ beat, length, id }) => Array.from({ length: Math.max(1, Math.round(length / spacing)) }, (_, index) => ({ beat: beat + index * spacing, length: spacing, id })));
+
+const ode = "E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 E4 D4 D4:2 E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 D4 C4 C4:2";
+const twinkle = "C4 C4 G4 G4 A4 A4 G4:2 F4 F4 E4 E4 D4 D4 C4:2 G4 G4 F4 F4 E4 E4 D4:2 G4 G4 F4 F4 E4 E4 D4:2 C4 C4 G4 G4 A4 A4 G4:2 F4 F4 E4 E4 D4 D4 C4:2";
+const jingle = "E4 E4 E4:2 E4 E4 E4:2 E4 G4 C4 D4 E4:4 F4 F4 F4 F4 F4 E4 E4 E4 E4 D4 D4 E4 D4:2 G4:2 E4 E4 E4:2 E4 E4 E4:2 E4 G4 C4 D4 E4:4 F4 F4 F4 F4 F4 E4 E4 E4 G4 G4 F4 D4 C4:4";
+const grace = "-:2 G3 C4:2 E4 E4:2 D4 C4:2 A3 G3:2 G3 C4:2 E4 E4:2 D4 G4:5 E4 G4:2 E4 E4:2 D4 C4:2 A3 G3:2 G3 C4:2 E4 E4:2 D4 C4:3";
+const night = "A4:2 C5:2 A4:2 F4:2 G4:2 E4:2 D4:2 G4:2 A4:2 C5:2 A4:2 F4:2 G4:2 E4:2 G4:2 A4:2";
+
+const song = (id, title, by, { tune, chords, names = inC, scale = "cmajor", tempo, bar = 4, strum = 2 }) => ({ id, title, by, kind: "song", scale, tempo, bar, melody: readTune(tune), harmony: readChords(chords, names, bar), strum });
+const songs = [
+  song("ode", "Ode to Joy", "Beethoven", { tune: ode, chords: "C G C G C G C G:2 C:2", tempo: 84 }),
+  song("twinkle", "Twinkle Twinkle", "Traditional", { tune: twinkle, chords: "C F:2 C:2 F:2 C:2 G:2 C:2 C:2 F:2 C:2 G:2 C:2 F:2 C:2 G:2 C F:2 C:2 F:2 C:2 G:2 C:2", tempo: 84 }),
+  song("grace", "Amazing Grace", "Traditional", { tune: grace, chords: "C C C F C C C G G C C F C C G C", tempo: 80, bar: 3, strum: 3 }),
+  song("jingle", "Jingle Bells", "J. L. Pierpont", { tune: jingle, chords: "C C C C F C G G C C C C F C G C", tempo: 100 }),
+  song("night", "Night Drive", "Unstruck", { tune: night, chords: "Am F C G Am F C G", names: inAm, scale: "aminor", tempo: 88 }),
+];
+const march = { id: "march", title: "Iron March", by: "Unstruck", kind: "song", scale: "eminor", tempo: 92, bar: 4, melody: [], strum: 1, harmony: readChords("Em:2 G:1 Am:1 Em:2 C:1 D:1 Em:2 G:1 Am:1 C:2 D:2 Em:2 G:1 Am:1 Em:2 C:1 D:1 C:2 D:2 Em:4", inEm, 4) };
+
+const lesson = (id, title, says, lines) => ({ id, title, says, kind: "basic", scale: "cmajor", tempo: 72, bar: 4, melody: [], harmony: [], ...lines });
+const basics = {
+  keys: [
+    lesson("first", "First notes", "A light falls onto each key. Play the key when it lands.", { lead: readTune("C4:2 C4:2 E4:2 E4:2 G4:2 G4:2 C4:4") }),
+    lesson("steady", "Steady beat", "Same key, one note on every beat.", { lead: readTune("C4 C4 C4 C4 E4 E4 E4 E4 G4 G4 G4 G4 C4 C4 C4 C4") }),
+    lesson("steps", "Five notes in a row", "Walk up and back down.", { lead: readTune("C4 D4 E4 F4 G4:2 G4:2 G4 F4 E4 D4 C4:4 C4 D4 E4 F4 G4 F4 E4 D4 C4:4") }),
+  ],
+  chords: [
+    lesson("first", "First chords", "Move your left hand to the lit chord, then strum.", { lead: every(readChords("C C G G", inC, 4), 4) }),
+    lesson("steady", "Steady strum", "One strum on every beat.", { lead: every(readChords("C C G C", inC, 4), 1) }),
+    lesson("steps", "Changing chords", "Move early, strum on time.", { lead: every(readChords("C F G C C F G C", inC, 4), 2) }),
+  ],
+  drums: [
+    lesson("first", "First hits", "A ring closes on each drum. Hit it when the ring is gone.", { lead: drumBar({ kick: [0], snare: [2] }, 4), tempo: 80 }),
+    lesson("steady", "Steady hi-hat", "One hit on every beat.", { lead: drumBar({ hat: [0, 1, 2, 3] }, 4), tempo: 84 }),
+    lesson("steps", "Kick and snare", "The heartbeat of every rock song.", { lead: drumBar({ kick: [0, 2], snare: [1, 3] }, 4), tempo: 84 }),
+  ],
+};
+
+// The lessons and songs of one instrument, in the order to learn them.
+export function pathFor(voice) {
+  const family = familyOf(voice);
+  if (!family) return [];
+  if (["dholak", "tabla", "sitar", "harmonium"].includes(voice)) return indianPath(voice, [songs[1], songs[0]]);
+  const list = voice === "metal" ? [march, songs[4], songs[0], songs[1]] : family === "drums" ? [songs[0], songs[4], songs[3], songs[1]] : songs;
+  return [...basics[family], ...list];
+}
+
+const lengthOf = (notes) => notes.reduce((end, { beat, length }) => Math.max(end, beat + length), 0);
+
+// What the player has to play in a song: the tune on keys, chords on a neck, a beat on drums.
+export function partFor(song, voice) {
+  if (song.parts) return { steps: song.parts[voice], length: song.length, bars: song.length / song.bar, scale: scaleModes.findIndex(({ id }) => id === song.scale) };
+  const family = familyOf(voice);
+  const length = Math.ceil(lengthOf([...(song.lead?.[voice] ?? (Array.isArray(song.lead) ? song.lead : [])), ...song.melody, ...song.harmony]) / song.bar) * song.bar;
+  const bars = length / song.bar;
+  const groove = song.bar === 3 ? { kick: [0], hat: [1, 2] } : { kick: [0, 2], snare: [1, 3] };
+  const lead = song.lead?.[voice] || voice === "sitar" ? indianLead(song.lead ?? song.melody, voice, song.scale) : song.lead ?? (family === "keys" ? song.melody : family === "chords" ? every(song.harmony, song.strum) : drumBar(groove, bars, song.bar));
+  return { steps: lead, length, bars, scale: scaleModes.findIndex(({ id }) => id === song.scale) };
+}

@@ -3,7 +3,7 @@ import { playNote } from "./audio.js";
 import { centerMessage, clearStringsButton, context, trashTarget } from "./dom.js";
 import { pointSegmentDistance, stringCrossing } from "./geometry.js";
 import { getPitch } from "./music.js";
-import { palette } from "../theme.js";
+import { rgba, shown } from "./colors.js";
 import { state, strings } from "./state.js";
 import { showHint } from "./ui.js";
 import { labelFont, cameraDiagonal, px, view } from "./view.js";
@@ -271,7 +271,7 @@ export function drawString(string, now, draftLine = false) {
   context.lineJoin = "round";
   if (draftLine) context.setLineDash([10 * unit, 9 * unit]);
   // Two wide translucent strokes make the glow. Canvas shadows look the same but are far slower.
-  for (const [color, width] of [["rgba(30,107,255,.28)", 14 + strength * 8], ["rgba(30,107,255,.85)", 5.5 + strength * 2], [palette.white, 2 + strength]]) {
+  for (const [color, width] of [[rgba(shown.body, 0.28), 14 + strength * 8], [rgba(shown.body, 0.85), 5.5 + strength * 2], [shown.white, 2 + strength]]) {
     context.strokeStyle = color;
     context.lineWidth = width * unit;
     context.stroke(path);
@@ -280,10 +280,10 @@ export function drawString(string, now, draftLine = false) {
   for (const endpoint of [start, end]) {
     context.beginPath();
     context.arc(endpoint.x, endpoint.y, 5 * unit, 0, Math.PI * 2);
-    context.fillStyle = palette.white;
+    context.fillStyle = shown.white;
     context.fill();
     context.lineWidth = 2.5 * unit;
-    context.strokeStyle = palette.blue;
+    context.strokeStyle = shown.body;
     context.stroke();
   }
   if (!draftLine && progress === 1) {
@@ -300,11 +300,11 @@ export function drawString(string, now, draftLine = false) {
       const height = fontSize * 1.55;
       const x = start.x + dx * t + normal.x * height * 1.05;
       const y = start.y + dy * t + normal.y * height * 1.05;
-      context.fillStyle = active ? palette.blue : "rgba(5,8,15,.8)";
+      context.fillStyle = active ? shown.body : "rgba(5,8,15,.8)";
       context.beginPath();
       context.roundRect(x - width / 2, y - height / 2, width, height, 5 * unit);
       context.fill();
-      context.fillStyle = palette.white;
+      context.fillStyle = shown.white;
       context.fillText(label, x, y);
       if (section) {
         const tick = section / 5;
@@ -312,7 +312,7 @@ export function drawString(string, now, draftLine = false) {
         context.moveTo(start.x + dx * tick - normal.x * 7 * unit, start.y + dy * tick - normal.y * 7 * unit);
         context.lineTo(start.x + dx * tick + normal.x * 7 * unit, start.y + dy * tick + normal.y * 7 * unit);
         context.lineWidth = 2 * unit;
-        context.strokeStyle = palette.glow;
+        context.strokeStyle = shown.glow;
         context.stroke();
       }
     }

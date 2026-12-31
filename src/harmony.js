@@ -7,7 +7,10 @@ const naturalMinor = [0, 2, 3, 5, 7, 8, 10];
 // Chords need seven notes. Pentatonic and blues scales borrow the rest from the minor key they sit in; Free uses A minor.
 function chordScale(notes) {
   if (!notes) return naturalMinor.map((step) => (9 + step) % 12);
-  return notes.length === 7 ? notes : naturalMinor.map((step) => (notes[0] + step) % 12);
+  if (notes.length === 7) return notes;
+  // A short scale with a high third and no low one, such as raga Bhupali, sits in a major key.
+  const major = notes.includes((notes[0] + 4) % 12) && !notes.includes((notes[0] + 3) % 12);
+  return (major ? [0, 2, 4, 5, 7, 9, 11] : naturalMinor).map((step) => (notes[0] + step) % 12);
 }
 
 // The seven chords of a key, first the home chord. The neck is divided into one zone for each.
@@ -26,11 +29,11 @@ export const chordZoneCount = 7;
 export const chordZoneSpan = [0.02, 0.58];
 
 // Which zone a hand is in. It has to move a quarter of a zone past the border before the chord changes, so chords never flicker.
-export function chordZoneAt(position, current = null) {
+export function chordZoneAt(position, current = null, count = chordZoneCount) {
   const [from, to] = chordZoneSpan;
-  const zone = (position - from) / (to - from) * chordZoneCount;
+  const zone = (position - from) / (to - from) * count;
   if (current !== null && zone > current - 0.25 && zone < current + 1.25) return current;
-  return Math.max(0, Math.min(chordZoneCount - 1, Math.floor(zone)));
+  return Math.max(0, Math.min(count - 1, Math.floor(zone)));
 }
 
 const openStrings = [40, 45, 50, 55, 59, 64];

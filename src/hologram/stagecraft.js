@@ -1,10 +1,9 @@
 // Everything around an instrument that belongs to the projection and not to the instrument: turning measuring rings,
 // drifting light particles, fret markers and the synth's live screen.
 import * as THREE from "../../vendor/three/three.module.js";
-import { palette } from "../../theme.js";
 import { circle } from "./kit.js";
+import { tint, wear } from "./tint.js";
 
-const color = (hex) => new THREE.Color().setStyle(hex, THREE.LinearSRGBColorSpace);
 const light = (opacity) => ({ transparent: true, opacity, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor });
 
 // An arc from `from` to `to` in turns, as pairs of points.
@@ -22,7 +21,7 @@ const ticks = (radius, length, count, longEvery = 0) => circle(1, 0, count).flat
 });
 
 function ringSet(size) {
-  const material = new THREE.LineBasicMaterial({ color: color(palette.glow), ...light(0.34) });
+  const material = wear(new THREE.LineBasicMaterial(light(0.34)), "glow");
   const lines = (points) => new THREE.LineSegments(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(points, 3)), material);
   const rings = [
     { mesh: lines([...arc(size, 0, 1), ...ticks(size, 0.05, 120, 10)]), speed: 0.00006 },
@@ -41,7 +40,7 @@ function particles(width, height, depth) {
   const seeds = Float32Array.from({ length: count * 3 }, (_, index) => (Math.floor(index / 3) * steps[index % 3]) % 1);
   const geometry = new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(seeds, 3));
   const material = new THREE.ShaderMaterial({
-    uniforms: { uTime: { value: 0 }, uSize: { value: new THREE.Vector3(width, height, depth) }, uColor: { value: color(palette.glow) } },
+    uniforms: { uTime: { value: 0 }, uSize: { value: new THREE.Vector3(width, height, depth) }, uColor: { value: tint.glow } },
     vertexShader: `
       uniform float uTime; uniform vec3 uSize; varying float vFade;
       void main() {
@@ -82,8 +81,8 @@ export function createStagecraft(kind, { wave, strings } = {}) {
   const markers = (strings || []).map(() => {
     const marker = new THREE.Group();
     marker.add(
-      new THREE.Mesh(new THREE.SphereGeometry(0.045, 14, 10), new THREE.MeshBasicMaterial({ color: color(palette.white), depthTest: false, transparent: true })),
-      new THREE.LineLoop(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(circle(0.095, 0, 28).flat(), 3)), new THREE.LineBasicMaterial({ color: color(palette.white), depthTest: false, ...light(0.9) })),
+      new THREE.Mesh(new THREE.SphereGeometry(0.045, 14, 10), wear(new THREE.MeshBasicMaterial({ depthTest: false, transparent: true }), "white")),
+      new THREE.LineLoop(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(circle(0.095, 0, 28).flat(), 3)), wear(new THREE.LineBasicMaterial({ depthTest: false, ...light(0.9) }), "white")),
     );
     marker.children.forEach((part) => { part.renderOrder = 8; });
     marker.visible = false;
@@ -95,7 +94,7 @@ export function createStagecraft(kind, { wave, strings } = {}) {
   if (wave) {
     trace = new THREE.Line(
       new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(new Float32Array(128 * 3), 3)),
-      new THREE.LineBasicMaterial({ color: color(palette.white), depthTest: false, ...light(1) }),
+      wear(new THREE.LineBasicMaterial({ depthTest: false, ...light(1) }), "white"),
     );
     trace.position.set(...wave.at);
     trace.rotation.set(...wave.turn);

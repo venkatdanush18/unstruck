@@ -2,6 +2,60 @@
 
 All notable changes to Unstruck are documented in this file.
 
+## [1.5.0] - 2026-12-31
+
+### Added
+- **Fit my hands** (`C`): a pinch, then three taps with each finger, about 20 seconds. Unstruck learns how far each finger moves, so gentle taps count. It opens once by itself the first time an instrument is played.
+- **Learning that goes along with you:** a song waits, then runs slowly, then at full speed, and goes on without a click while your hands are in the picture. If you are stuck it plays the note and says which finger or hand to use. If four notes in a row are missed it slows down, and then waits.
+- **Just tap:** the very first song on an instrument, and the first show with the band, are played with any finger. Every tap plays the note that comes next, so nobody can play a wrong one. After that come the real notes.
+- **How**, beside the song and beside the sounds, opens the page about the instrument in front of you. The guide starts with "Your first song".
+- A note when a hand is too far away or partly outside the picture, and **Hand to sound** under Stats.
+
+### Added: Indian instruments
+- **Four Indian instruments:** Dholak, Tabla, Sitar and Harmonium, each with its own hologram, sound, touch lights and guide topic. Keys `7` to `9` open the first three.
+- **Hand drums by finger:** Ge and Ke on the left hand, Na, Tin and Te on the right. Ge and Na together are read as Dha. The small drum tunes itself to the key.
+- **Sitar:** the left hand chooses the note, sliding while it rings bends it (meend). A soft **Tanpura** drone plays along, with a switch under Sound.
+- **Ragas** Bhupali, Yaman and Bhairav among the keys, and Indian note names (Sa Re Ga Ma Pa Dha Ni) on the sitar and harmonium.
+- **Learn:** hand drum basics, Keherwa, Dadra and Teental with a tune that goes round, the scale, "Morning in Bhupali", and "Sangat", a band song for all four.
+
+### Changed
+- **The band looks real:** seven human players with real instruments on a concert stage with spotlights, shadows, amplifiers and a crowd, instead of glowing figures. Hands get ready before a note and land on it, sticks touch the drum that sounds, and heads nod on the beat.
+- Single fingers need a smaller movement, the ring and little finger least of all. A tap must always be clearly bigger than the tremble of the picture, so dim light does not cause extra notes.
+- Speeds are measured with the time the camera took each picture, where the browser tells it.
+- Rings and threads of light glide on between two camera pictures.
+- The stage behind a player is drawn with less work, and the start screen gives up fine edges before smooth movement.
+
+## [1.4.0] - 2026-12-31
+
+### Added
+- **Secret riff login:** make a riff of four notes and pluck it to come in, with the mouse, the keys `1` to `6` or your hand in front of the camera. Nobody has to log in to play.
+- **Online accounts, free and off until they are set up:** an email code as a spare key, stars and set list on every computer, and up to ten recordings in the account. Without internet everything is still saved on the computer. See [docs/ACCOUNT_SETUP.md](docs/ACCOUNT_SETUP.md).
+
+## [1.3.0] - 2026-12-31
+
+### Added
+- **The band:** the start screen is a concert stage with seven glowing members. Choose one, fly into that place and play "Lights Up" while the others play around you, each moving with their own notes.
+- Your own hands glow over the instrument in the band, and the camera picture is small in a corner.
+- Mona Sans, sliding buttons, springy panels and names that open letter by letter.
+
+### Changed
+- "Stage" on the start screen is now "Solo".
+
+## [1.2.0] - 2026-12-30
+
+### Added
+- **Finger playing:** one finger for each guitar or bass string and for each drum, while a move of the whole hand still strums or strikes. Switch under Sound, key `F`.
+- **Touch lights:** a thread of light and a filling ring show which string, drum or key each finger is about to play.
+- **Learn, Stage and Recordings** on the start screen: songs with stars, set lists, audience screen, filming, takes saved in the browser, voice with noise cancellation.
+- On/Off switch, applause and confetti, seven hologram colors plus your own, a step-by-step guide.
+
+### Changed
+- Fast rolls, taps and strums are followed from the last highest point instead of a fixed time, so fewer are missed.
+- One stroke of an open hand sounds one drum, and a strum counts as one strum instead of five plucks.
+
+### Fixed
+- Strumming near the bridge muted whole chords. The palm now has to rest there.
+
 ## [1.1.0] - 2026-12-28
 
 ### Added

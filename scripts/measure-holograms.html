@@ -22,7 +22,7 @@
   try {
     const canvas = document.body.appendChild(document.createElement("canvas"));
     const play = await createInstrumentHologram(canvas, { musical: true });
-    for (const name of ["guitar", "synth", "metal", "piano", "bass", "drums"]) {
+    for (const name of ["guitar", "synth", "metal", "piano", "bass", "drums", "dholak", "tabla", "sitar", "harmonium"]) {
       play.setInstrument(name, { assemble: false });
       play.render(0);
       results[name] = count(canvas);

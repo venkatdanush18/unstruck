@@ -5,14 +5,14 @@ import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const skipped = new Set(["dist", "node_modules", "vendor", ".git"]);
+const skipped = new Set(["dist", "out", "node_modules", "vendor", ".git"]);
 
 function findScripts(folder) {
   return readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
     if (skipped.has(entry.name)) return [];
     const path = join(folder, entry.name);
     if (entry.isDirectory()) return findScripts(path);
-    return /\.m?js$/.test(entry.name) ? [path] : [];
+    return /\.[cm]?js$/.test(entry.name) ? [path] : [];
   });
 }
 

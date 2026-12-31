@@ -10,7 +10,7 @@ APP_FILES_DIR="$RESOURCES_DIR/app"
 
 rm -rf "$DESKTOP_APP_DIR"
 mkdir -p "$MACOS_DIR" "$APP_FILES_DIR"
-cp "$PROJECT_ROOT/app.js" "$PROJECT_ROOT/index.html" "$PROJECT_ROOT/styles.css" "$PROJECT_ROOT/looks.css" \
+cp "$PROJECT_ROOT/app.js" "$PROJECT_ROOT/index.html" "$PROJECT_ROOT/styles.css" "$PROJECT_ROOT/looks.css" "$PROJECT_ROOT/motion.css" \
   "$PROJECT_ROOT/instrument-renderer.js" "$PROJECT_ROOT/theme.js" "$PROJECT_ROOT/manifest.webmanifest" \
   "$PROJECT_ROOT/server.mjs" "$PROJECT_ROOT/launch.mjs" "$PROJECT_ROOT/favicon.svg" \
   "$PROJECT_ROOT/LICENSE" \
@@ -40,8 +40,8 @@ cat > "$CONTENTS_DIR/Info.plist" <<'PLIST'
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleSignature</key><string>UNST</string>
   <key>CFBundleIconFile</key><string>Unstruck.icns</string>
-  <key>CFBundleVersion</key><string>1.1.0</string>
-  <key>CFBundleShortVersionString</key><string>1.1.0</string>
+  <key>CFBundleVersion</key><string>1.5.0</string>
+  <key>CFBundleShortVersionString</key><string>1.5.0</string>
   <key>LSMinimumSystemVersion</key><string>12.0</string>
 </dict>
 </plist>

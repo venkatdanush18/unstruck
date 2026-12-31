@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { nextLoopNotes, takeLength } from "../src/timing.js";
+import { addToLoop, nextLoopNotes, takeLength } from "../src/timing.js";
 
 test("a free take leaves room for its last note", () => {
   assert.equal(takeLength(5000, 4000), 5450);
@@ -33,4 +33,22 @@ test("notes missed while the tab slept are skipped, not played in a burst", () =
   const notes = [{ at: 0 }, { at: 250 }, { at: 500 }, { at: 750 }];
   const { due } = nextLoopNotes(notes, 1000, { cycleStart: 0, index: 1 }, 30.6, 30.8);
   assert.deepEqual(due.map(({ at }) => at), [30.75]);
+});
+
+test("a new layer joins a running loop and is first heard in the next round", () => {
+  const notes = [{ at: 0 }, { at: 500 }];
+  let position = { cycleStart: 0, index: 0 };
+  const heard = [];
+  for (let step = 0; step < 100; step += 1) {
+    const now = step * 0.025;
+    const next = nextLoopNotes(notes, 1000, position, now, now + 0.1);
+    position = next.position;
+    heard.push(...next.due.map(({ note, at }) => [note.name ?? "first", Math.round(at * 1000)]));
+    // Two notes of the second layer: one in the middle, one so late that the next round is already planned.
+    if (step === 10) position = addToLoop(notes, 1000, position, { name: "new" }, (now - position.cycleStart) * 1000);
+    if (step === 38) position = addToLoop(notes, 1000, position, { name: "late" }, (now - position.cycleStart) * 1000);
+  }
+  assert.deepEqual(heard.filter(([name]) => name === "new"), [["new", 1250], ["new", 2250]]);
+  assert.deepEqual(heard.filter(([name]) => name === "late"), [["late", 1950]]);
+  assert.deepEqual(heard.filter(([name]) => name === "first").map(([, at]) => at), [0, 500, 1000, 1500, 2000, 2500]);
 });

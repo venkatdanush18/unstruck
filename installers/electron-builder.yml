@@ -1,0 +1,43 @@
+appId: com.resonance.unstruck
+productName: Unstruck
+copyright: Venkat's Tech
+publish: null
+directories:
+  buildResources: build
+  output: out
+files: [main.cjs, move.cjs]
+# The app itself. Patterns, not single names, so a new file in the project is never forgotten.
+extraResources:
+  - from: ..
+    to: unstruck
+    filter: ["*.js", "*.css", "*.html", "*.svg", "*.webmanifest", LICENSE, "src/**", "vendor/**", "public/samples/**", docs/images/unstruck-icon.png]
+electronLanguages: [en-US]
+mac:
+  category: public.app-category.music
+  icon: build/icon.icns
+  target: [{ target: dmg, arch: [arm64, x64] }]
+  artifactName: Unstruck-mac-${arch}.${ext}
+  identity: "-"
+  hardenedRuntime: false
+  notarize: false
+  minimumSystemVersion: "12.0"
+  extendInfo:
+    NSCameraUsageDescription: Unstruck watches your hands so you can play. The picture stays on this computer.
+    NSMicrophoneUsageDescription: Unstruck adds your voice to recordings when you switch the microphone on.
+win:
+  icon: build/icon.png
+  target: [{ target: nsis, arch: [x64] }]
+  artifactName: Unstruck-windows-setup.${ext}
+nsis:
+  oneClick: true
+  perMachine: false
+  createDesktopShortcut: always
+  runAfterFinish: true
+linux:
+  icon: build/icon.png
+  syncDesktopName: true
+  category: AudioVideo
+  synopsis: Play holographic instruments with your bare hands
+  maintainer: Venkat's Tech
+  target: [{ target: deb, arch: [x64] }, { target: AppImage, arch: [x64] }]
+  artifactName: Unstruck-linux.${ext}

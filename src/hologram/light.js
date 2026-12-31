@@ -1,7 +1,7 @@
 // How holograms are lit. Surfaces are glass with a bright rim, fine measuring lines and moving scan light. Parts inside
 // shine faintly through them. A bloom pass then lets bright edges glow into the air around them.
 import * as THREE from "../../vendor/three/three.module.js";
-import { palette } from "../../theme.js";
+import { tint } from "./tint.js";
 
 export const playableParts = 48;
 
@@ -82,8 +82,6 @@ const lineShader = `
     gl_FragColor = vec4(color * uLevel, uLevel * 0.8) * uFade;
   }`;
 
-const color = (hex) => new THREE.Color().setStyle(hex, THREE.LinearSRGBColorSpace);
-
 // One finished instrument: a group to place in the scene and the values that animate it.
 export function lightUp({ fill, line }, { string = [0, 0], inside = 0.3 } = {}) {
   fill.computeBoundingBox();
@@ -92,7 +90,7 @@ export function lightUp({ fill, line }, { string = [0, 0], inside = 0.3 } = {}) 
     uTime: { value: 0 }, uBuild: { value: 1 }, uFade: { value: 1 }, uString: { value: new THREE.Vector2(...string) },
     uSpan: { value: new THREE.Vector2(min.y, max.y) },
     uEnergy: { value: new Float32Array(playableParts) }, uPress: { value: new Float32Array(playableParts) },
-    uBlue: { value: color(palette.blue) }, uGlow: { value: color(palette.glow) }, uWhite: { value: color(palette.white) },
+    uBlue: { value: tint.body }, uGlow: { value: tint.glow }, uWhite: { value: tint.white },
   };
   const material = (fragmentShader, level, settings) => new THREE.ShaderMaterial({
     vertexShader, fragmentShader, uniforms: { ...shared, uLevel: { value: level } }, transparent: true, side: THREE.DoubleSide,
@@ -125,7 +123,8 @@ export function lightUp({ fill, line }, { string = [0, 0], inside = 0.3 } = {}) 
 const screenVertex = "varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }";
 
 // Draws the scene, then adds the glow of its bright parts. Transparent where there is no hologram, so the camera shows behind.
-export function createProjector(renderer) {
+// air and glow: the color and strength of the light in the air, when they are not the player's own.
+export function createProjector(renderer, { air = tint.air, glow = tint.glowLevel } = {}) {
   const target = (samples = 0) => new THREE.WebGLRenderTarget(1, 1, { samples, depthBuffer: samples > 0, type: THREE.UnsignedByteType });
   const sharp = target(4);
   const [near, nearSwap, far, farSwap] = [target(), target(), target(), target()];
@@ -143,17 +142,17 @@ export function createProjector(renderer) {
       gl_FragColor = sum;
     }`, { uImage: { value: null }, uStep: { value: new THREE.Vector2() } });
   const combine = pass(`
-    varying vec2 vUv; uniform sampler2D uSharp, uNear, uFar; uniform float uTime, uGlowLevel;
+    varying vec2 vUv; uniform sampler2D uSharp, uNear, uFar; uniform float uTime, uGlowLevel; uniform vec3 uAir;
     void main() {
       vec4 sharp = texture2D(uSharp, vUv);
       vec3 glow = texture2D(uNear, vUv).rgb * 0.36 + texture2D(uFar, vUv).rgb * 0.4;
-      // The air around a hologram glows blue whatever the color of the part, as light scattering in haze does.
-      glow *= vec3(0.2, 0.62, 1.0) * uGlowLevel * (1.0 - 0.8 * sharp.a);
+      // The air around a hologram has one color whatever the color of the part, as light scattering in haze does.
+      glow *= uAir * uGlowLevel * (1.0 - 0.8 * sharp.a);
       float flicker = 0.985 + 0.015 * sin(uTime * 0.021) * sin(uTime * 0.0073);
       vec3 light = (sharp.rgb + glow) * flicker;
       float strongest = max(light.r, max(light.g, light.b));
       gl_FragColor = vec4(min(light, 1.0), clamp(max(strongest, sharp.a * 0.72), 0.0, 1.0));
-    }`, { uSharp: { value: sharp.texture }, uNear: { value: near.texture }, uFar: { value: far.texture }, uTime: { value: 0 }, uGlowLevel: { value: 1 } });
+    }`, { uSharp: { value: sharp.texture }, uNear: { value: near.texture }, uFar: { value: far.texture }, uTime: { value: 0 }, uGlowLevel: glow, uAir: { value: air } });
 
   const draw = (material, into) => {
     screen.material = material;

@@ -12,8 +12,8 @@ const deviceKey = "resonance-midi-output";
 export function sendMidiNote(frequency, velocity = 1, voice = "guitar", sampleKey = null, when = 0, seconds = null) {
   if (!state.midiEnabled || !state.midiOutput) return;
   const strength = Math.max(1, Math.min(127, Math.round(velocity * 88)));
-  const duration = seconds ? seconds * 1000 : voice === "drums" ? 180 : voice === "piano" ? 900 : 580;
-  const channel = voice === "drums" ? 9 : 0;
+  const duration = seconds ? seconds * 1000 : ["drums", "dholak", "tabla"].includes(voice) ? 180 : voice === "piano" ? 900 : 580;
+  const channel = ["drums", "dholak", "tabla"].includes(voice) ? 9 : 0;
   const start = performance.now() + Math.max(0, when - (state.audioContext?.currentTime ?? 0)) * 1000;
   try {
     // The note-off is queued with the note-on, so a busy page can never leave a note hanging.
@@ -39,6 +39,13 @@ function sendHeld(status, frequency, strength) {
 export const midiNoteOn = (frequency, velocity) => { if (state.midiEnabled) sendHeld(0x90, frequency, Math.round(velocity * 88)); };
 // Sent even just after MIDI was switched off, so a held note cannot get stuck on the device.
 export const midiNoteOff = (frequency) => sendHeld(0x80, frequency, 0);
+
+// "All sound off" and "all notes off" on every channel.
+export function allMidiOff() {
+  if (!state.midiEnabled || !state.midiOutput) return;
+  try { for (let channel = 0; channel < 16; channel += 1) for (const kind of [120, 123]) state.midiOutput.send([0xb0 | channel, kind, 0]); }
+  catch (error) { loseMidi(error); }
+}
 
 export function updateMidiUI(label) {
   midiButton.textContent = sentence(label || (state.midiEnabled ? "MIDI ON" : "MIDI OUT"));

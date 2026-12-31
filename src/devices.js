@@ -8,17 +8,18 @@ const cameraKey = "resonance-camera";
 const microphoneSettings = { echoCancellation: true, noiseSuppression: false, autoGainControl: true };
 
 function cameraSettings(deviceId) {
-  return { ...(deviceId ? { deviceId: { exact: deviceId } } : { facingMode: "user" }), width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30, max: 60 } };
+  return { ...(deviceId ? { deviceId: { exact: deviceId } } : { facingMode: "user" }), width: { ideal: 1280 }, height: { ideal: 720 },
+    // More pictures a second also means each one is sharper, because the shutter is open for less time.
+    frameRate: { ideal: 60, max: 60 } };
 }
 
-async function requestCamera(withMicrophone) {
+async function requestCamera() {
   if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error("This browser cannot open a camera here."), { name: "NotSupportedError" });
   const wanted = readPreference(cameraKey);
-  const attempts = [...(withMicrophone ? [[wanted, true]] : []), [wanted, false], ...(wanted ? [["", false]] : [])];
   let lastError;
-  for (const [deviceId, audio] of attempts) {
+  for (const deviceId of wanted ? [wanted, ""] : [""]) {
     try {
-      return await navigator.mediaDevices.getUserMedia({ video: cameraSettings(deviceId), audio: audio ? microphoneSettings : false });
+      return await navigator.mediaDevices.getUserMedia({ video: cameraSettings(deviceId) });
     } catch (error) { lastError = error; }
   }
   throw lastError;
@@ -45,12 +46,15 @@ async function useStream(stream) {
   await refreshCameraList();
 }
 
-// Opens the camera, and the microphone too when asked. Without a microphone everything but claps still works.
-export async function openCamera(withMicrophone) {
-  const stream = await requestCamera(withMicrophone);
-  await useStream(stream);
-  const [microphone] = stream.getAudioTracks();
-  return microphone ? new MediaStream([microphone]) : null;
+export const openCamera = async () => useStream(await requestCamera());
+
+// Really off: the camera light goes out.
+export function closeCamera() {
+  for (const stream of [state.cameraStream, state.microphoneStream]) stream?.getTracks().forEach((track) => { track.onended = null; track.stop(); });
+  Object.assign(state, { cameraStream: null, microphoneStream: null, analyser: null, cameraLost: false });
+  video.classList.remove("is-live");
+  video.srcObject = null;
+  clearAlert("camera");
 }
 
 export async function openMicrophone() {
@@ -62,7 +66,7 @@ export async function openMicrophone() {
 }
 
 export async function reconnectCamera() {
-  try { await useStream(await requestCamera(false)); }
+  try { await useStream(await requestCamera()); }
   catch (error) {
     console.warn("The camera could not be reopened", error);
     setAlert("camera", cameraProblem(error), "Try again", reconnectCamera);
@@ -90,7 +94,7 @@ export function watchDevices() {
 
 export function cameraProblem(error) {
   const messages = {
-    NotAllowedError: "The camera is blocked. Click the camera icon in the address bar, choose Allow, then try again. If it stays blocked, check your computer’s privacy settings for the camera.",
+    NotAllowedError: location.protocol === "app:" ? "The camera is blocked. Allow Unstruck, or desktop apps, in your computer’s privacy settings for the camera, then open Unstruck again." : "The camera is blocked. Click the camera icon in the address bar, choose Allow, then try again. If it stays blocked, check your computer’s privacy settings for the camera.",
     NotFoundError: "No camera was found. Plug one in, then try again.",
     NotReadableError: "Another app is using the camera. Close it (video calls are the usual cause), then try again.",
     NotSupportedError: "This page cannot open a camera. Start Unstruck with its launcher, in Chrome or Edge.",

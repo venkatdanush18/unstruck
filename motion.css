@@ -1,0 +1,80 @@
+/* Motion: one set of springs for the whole app, so everything moves as if it had the same weight. DESIGN.md explains when to use which.
+   Only position, size and opacity move, because the browser can do that beside the hand tracking. The big name on the start screen
+   also changes the width of its letters, and nothing is being played there. */
+:root {
+  --spring: linear(0, 0.05, 0.166, 0.31, 0.458, 0.593, 0.709, 0.804, 0.877, 0.931, 0.968, 0.993, 1.008, 1.016, 1.02, 1.02, 1.018, 1.015, 1.012, 1.009, 1.007, 1.005, 1.003, 1.002, 1.001, 1, 1);
+  --spring-lively: linear(0, 0.09, 0.3, 0.549, 0.782, 0.965, 1.087, 1.149, 1.163, 1.144, 1.109, 1.068, 1.031, 1.002, 0.984, 0.975, 0.974, 0.977, 0.983, 0.99, 0.996, 1, 1.003, 1.004, 1.004, 1.004, 1);
+  --glide: cubic-bezier(.2, .8, .2, 1);
+}
+
+/* The white marker slides from one choice to the next (src/motion.js moves it). */
+.has-glider { position: relative; }
+.glider { position: absolute; z-index: 0; left: 0; top: 0; background: var(--selected); box-shadow: 0 .4rem 1.4rem rgb(0 0 0 / .25); opacity: 0; pointer-events: none; transition: translate .5s var(--spring), width .5s var(--spring), height .5s var(--spring), opacity .2s; }
+.glider.is-placed { opacity: 1; }
+.glider.is-still { transition: none; }
+.has-glider > button { z-index: 1; position: relative; }
+.has-glider > :is(.is-selected, .is-shown, [aria-pressed="true"]), .has-glider > :is(.is-selected, .is-shown, [aria-pressed="true"]):hover:not(:disabled) { background: none; box-shadow: none; color: var(--on-selected); }
+
+/* Buttons give a little under the finger and spring back. */
+:is(.voice-chip, .tool-button, .start-button, .primary-button, .ghost-button, .guitar-tone-chip, .home-button, .swatch, .recording-play) { transition: scale .45s var(--spring-lively), background .15s, color .2s; }
+:is(.voice-chip, .tool-button, .start-button, .primary-button, .ghost-button, .guitar-tone-chip, .home-button, .swatch, .recording-play):active:not(:disabled) { scale: .92; transition: scale .08s, background .15s, color .2s; }
+:is(.voice-chip, .start-button) .icon { transition: translate .4s var(--spring-lively), rotate .4s var(--spring-lively); }
+:is(.voice-chip, .start-button):hover:not(:disabled) .icon { translate: 0 -.2rem; rotate: -6deg; }
+.switch-track::after { transition: left .4s var(--spring), width .2s; }
+.switch-row:active .switch-track::after, .power-button:active .switch-track::after { width: 2rem; }
+:is([aria-checked="true"], [aria-pressed="true"]):active > .switch-track::after { left: 1.7rem; }
+
+/* The start screen: the instrument's name opens letter by letter, and a pointer that crosses it plucks the letters. */
+.letters span { display: inline-block; white-space: pre; animation: letter .7s var(--glide) backwards; animation-delay: calc(var(--at) * 38ms); }
+@keyframes letter { from { opacity: 0; translate: 0 .35em; font-variation-settings: "wdth" 75, "wght" 250; } }
+.launch-screen.is-entering :is(.lesson-row, .recording-row, .launch-actions, .launch-copy > small, .launch-copy > p, .recordings h1, .recordings p) { animation: rise .55s var(--glide) backwards; }
+.launch-screen.is-entering :is(.lesson-row, .recording-row) { animation-delay: calc(80ms + min(var(--at, 0), 9) * 32ms); }
+.launch-screen.is-entering .launch-actions { animation-delay: 60ms; }
+@keyframes rise { from { opacity: 0; translate: 0 1.8rem; } }
+
+/* Stepping up to the instrument: the start screen comes past you while the instrument builds itself, and the controls slide in. */
+.launch-screen { transition: opacity .45s .12s, visibility .57s; }
+.launch-window { transform-origin: 70% 50%; transition: scale .75s var(--glide); }
+.launch-copy, .instrument-launch-grid, .launch-top, .launch-colors { transition: opacity .2s; }
+.launch-screen.is-dismissed .launch-window { scale: 1.4; }
+.launch-screen.is-dismissed :is(.launch-copy, .instrument-launch-grid, .launch-top, .launch-colors) { opacity: 0; }
+.bar { transition: translate .7s .15s var(--spring), opacity .3s; }
+.topbar { transition: translate .7s .15s var(--spring); }
+.app[inert] .bar { translate: 0 14rem; }
+.app[inert] .topbar { translate: 0 -12rem; }
+
+/* Panels grow out of the button that opens them, and go back into it. */
+:is(.rack, .tone-controls, .stage-panel) { transform-origin: 80% calc(100% + 4rem); opacity: 0; scale: .86; translate: 0 2.4rem; transition: opacity .16s, scale .2s ease-in, translate .2s ease-in, display .2s allow-discrete; pointer-events: none; }
+:is(.rack, .tone-controls, .stage-panel).is-open { opacity: 1; scale: 1; translate: 0 0; animation: none; transition: opacity .16s, scale .5s var(--spring), translate .5s var(--spring), display .5s allow-discrete; pointer-events: auto; }
+@starting-style { :is(.rack, .tone-controls, .stage-panel).is-open { opacity: 0; scale: .86; translate: 0 2.4rem; } }
+.side-card.is-open > * { animation: rise .45s var(--glide) backwards; }
+.side-card.is-open > :nth-child(2) { animation-delay: 40ms; }
+.side-card.is-open > :nth-child(3) { animation-delay: 80ms; }
+.side-card.is-open > :nth-child(n + 4) { animation-delay: 120ms; }
+
+/* The guide */
+.guide-inner { scale: .94; translate: 0 2rem; transition: scale .2s ease-in, translate .2s ease-in; }
+.guide-panel.is-open .guide-inner { scale: 1; translate: 0 0; transition: scale .5s var(--spring), translate .5s var(--spring); }
+.guide-steps li { animation: rise .45s var(--glide) backwards; animation-delay: calc(var(--at, 0) * 50ms); }
+
+/* The end of a song: the card lands, then the stars one after another. */
+.result-card { animation: land .6s var(--spring) backwards; }
+@keyframes land { from { opacity: 0; scale: .8; translate: -50% -38%; } }
+.result-card > :not(.stars) { animation: rise .5s var(--glide) .2s backwards; }
+.stars i { animation: star .7s var(--spring-lively) backwards; }
+.stars i:nth-child(1) { animation-delay: .25s; }
+.stars i:nth-child(2) { animation-delay: .42s; }
+.stars i:nth-child(3) { animation-delay: .59s; }
+@keyframes star { from { opacity: 0; scale: .2; rotate: -70deg; } }
+
+/* The pill at the top, and the logo beside it, whose bars move with the sound that leaves the app. */
+.readout strong { display: inline-block; }
+.center-line > * { transition: opacity .2s, visibility .2s, scale .45s var(--spring); }
+.center-line > :is(.readout, .gesture-hint):not(.is-visible) { scale: .9; }
+#brand-mark rect { transform-box: fill-box; transform-origin: 50% 50%; }
+#brand-mark rect:is(:nth-child(1), :nth-child(7)) { transform: scaleY(var(--bar-0, 1)); }
+#brand-mark rect:is(:nth-child(2), :nth-child(6)) { transform: scaleY(var(--bar-1, 1)); }
+#brand-mark rect:is(:nth-child(3), :nth-child(5)) { transform: scaleY(var(--bar-2, 1)); }
+#brand-mark rect:nth-child(4) { transform: scaleY(var(--bar-3, 1)); }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; transition-delay: 0s !important; animation-duration: .01ms !important; animation-delay: 0s !important; } }

@@ -1,21 +1,30 @@
 // Starts the camera and audio, and switches between modes.
 import { leaveAcademy, startAcademy, setAcademyStatus } from "./academy.js";
 import { clearAlert, setAlert } from "./alerts.js";
-import { loadInstrumentSamples, startAudio } from "./audio.js";
-import { cameraProblem, openCamera, openMicrophone } from "./devices.js";
+import { loadInstrumentSamples, silence, startAudio } from "./audio.js";
+import { cancelFlight, inBand, leavePlace, takePlace } from "./band/band.js";
+import { offerFit } from "./calibration.js";
+import { celebrate, hush } from "./celebrate.js";
+import { cameraProblem, closeCamera, openCamera, openMicrophone } from "./devices.js";
 import {
   app, calibrationButton, defaultStartLabels, guitarCanvas, guitarFretCopy, guitarNoteCopy,
   launchScreen, modeStartButtons, permissionError, startButton, video,
 } from "./dom.js";
 import { resetVoiceGesture } from "./gestures.js";
-import { stopLaunchPreview } from "./launch.js";
+import { launchMode, setLaunchMode, startLaunchPreview, stopLaunchPreview } from "./launch.js";
+import { filming, toggleFilm } from "./audience.js";
+import { clock } from "./recording-format.js";
+import { indianVoices } from "./indian.js";
+import { prepareIndianSounds } from "./indian-sounds.js";
+import { begin, leaveLearn, pauseLearn, startSong } from "./learn.js";
+import { setMetronome, stopLoop, stopRecording } from "./looper.js";
 import {
   academyLessons, instrumentModes, isInstrumentMode, state, strings, voiceNames,
 } from "./state.js";
 import { coach, resetPlaying } from "./play.js";
 import { cancelDrag, clearAllStringsByClap } from "./strings.js";
 import { drawFrame, loadHandTracker, resizeCanvas } from "./tracking.js";
-import { setMusicActive, setSessionLabel, showHint, updateDeck } from "./ui.js";
+import { hideHint, setMusicActive, setSessionLabel, showHint, toggleSound, toggleStagePanel, toggleToneControls, updateDeck } from "./ui.js";
 
 const createHint = "Pinch with both hands close together, stretch them apart, let go.";
 
@@ -103,6 +112,7 @@ export function enterInstrument(voice) {
   showInstrumentHologram(voice);
   setSessionLabel(state.landmarker ? `${voiceNames[voice]} MODE` : "LOADING HAND TRACKING", state.landmarker ? "is-playing" : "");
   coach(voice);
+  if (indianVoices.includes(voice)) prepareIndianSounds();
 }
 
 export function showInstrumentHologram(voice) {
@@ -157,11 +167,12 @@ export function startClapDetection(stream) {
 }
 
 // Claps are a convenience, so a missing or blocked microphone never stops anyone from playing.
-export async function ensureClapDetection(stream = null) {
+export async function ensureClapDetection() {
   if (!state.extras || state.analyser || state.microphonePending) return;
   state.microphonePending = true;
-  const microphone = stream || await openMicrophone();
+  const microphone = await openMicrophone();
   state.microphonePending = false;
+  if (microphone && (state.poweredOff || state.atHome)) { microphone.getTracks().forEach((track) => track.stop()); return; }
   if (!microphone) {
     if (state.activeMode === "air-strings") showHint("NO MICROPHONE · P PAUSES", "⌁", 2400);
     return;
@@ -219,38 +230,158 @@ function watchAudio() {
   state.audioContext.onstatechange();
 }
 
+// plan: which lessons to open, or a song for Learn.
+function enter(mode, plan) {
+  if (typeof plan !== "object") { switchMode(mode, plan); return; }
+  state.voiceLocked = false;
+  if (mode === "air-strings") enterAirStrings();
+  else enterInstrument(mode);
+  startSong(mode, plan);
+}
+
+function leaveHome(mode, plan) {
+  state.atHome = false;
+  setPower(true);
+  launchScreen.classList.add("is-dismissed");
+  launchScreen.inert = true;
+  stopLaunchPreview();
+  app.inert = false;
+  modeStartButtons.forEach((button) => {
+    button.disabled = false;
+    button.querySelector("[data-start-label]").textContent = defaultStartLabels.get(button);
+  });
+  if (plan?.parts) takePlace(mode);
+  resizeCanvas();
+  enter(mode, plan);
+}
+
+// Everything stops: loop, metronome, notes and the camera itself. A recording is saved first.
+function rest() {
+  if (state.recording) stopRecording();
+  stopLoop();
+  setMetronome(false);
+  resetPlaying();
+  closeCamera();
+  state.trackedHands = [];
+}
+
+const powerButton = document.querySelector("#power-button");
+const finale = document.querySelector("#finale");
+let performance0 = { at: 0, notes: 0, saved: false };
+document.addEventListener("recording-saved", () => {
+  performance0.saved = true;
+  if (state.poweredOff) finale.querySelector(".saved").hidden = false;
+});
+
+function setPower(on) {
+  state.poweredOff = !on;
+  document.body.classList.toggle("is-off", !on);
+  powerButton.setAttribute("aria-checked", String(on));
+  powerButton.querySelector("strong").textContent = on ? "On" : "Off";
+  finale.hidden = on;
+  if (on) performance0 = { at: performance.now(), notes: state.notesPlayed, saved: false };
+}
+
+// The On/Off switch. Off ends the performance: silence, camera light out, and the crowd claps if there was something to clap for.
+export function turnOff() {
+  if (!state.stageStarted || state.atHome || state.poweredOff) return;
+  const notes = state.notesPlayed - performance0.notes;
+  const seconds = (performance.now() - performance0.at) / 1000;
+  rest();
+  silence();
+  if (state.learning) pauseLearn();
+  toggleSound(false);
+  toggleToneControls(false);
+  toggleStagePanel(false);
+  setPower(false);
+  hideHint();
+  finale.querySelector("h2").textContent = notes >= 24 ? "Bravo!" : notes >= 8 ? "Nicely played" : "Switched off";
+  finale.querySelector(".tally").textContent = `${notes >= 8 ? `${notes} notes in ${clock(seconds)}. ` : ""}The camera and the sound are off.`;
+  finale.querySelector(".saved").hidden = !performance0.saved;
+  finale.querySelector(".primary-button").focus({ preventScroll: true });
+  if (notes >= 8) celebrate(notes >= 24 ? "crowd" : "few");
+  // A film keeps running for the applause.
+  if (filming()) window.setTimeout(() => { if (filming()) toggleFilm(); }, notes >= 8 ? 4600 : 0);
+}
+
+export async function turnOn() {
+  if (!state.poweredOff || state.stageStarting) return;
+  state.stageStarting = true;
+  hush();
+  const copy = finale.querySelector(".tally");
+  copy.textContent = "Opening the camera…";
+  try {
+    await openCamera();
+    setPower(true);
+    if (state.learning) begin();
+    else if (state.activeMode === "air-strings") ensureClapDetection();
+  } catch (error) {
+    console.error("Could not turn on", error);
+    copy.textContent = cameraProblem(error);
+  } finally { state.stageStarting = false; }
+}
+
+export function connectPower() {
+  powerButton.addEventListener("click", () => (state.poweredOff ? turnOn() : turnOff()));
+  finale.querySelector(".primary-button").addEventListener("click", turnOn);
+  finale.querySelector(".second").addEventListener("click", () => { goHome(); });
+  finale.querySelector(".songs").addEventListener("click", () => { goHome(); setLaunchMode("recordings"); });
+}
+
+// Back to the launch screen. The camera is off there. The tracker stays ready, so the next start is quick.
+export function goHome() {
+  if (!state.stageStarted || state.atHome) return;
+  const voice = instrumentModes.has(state.activeMode) ? state.activeMode : "guitar";
+  leaveLearn();
+  if (state.academyMode) leaveAcademy();
+  rest();
+  toggleSound(false);
+  toggleToneControls(false);
+  toggleStagePanel(false);
+  if (filming()) toggleFilm();
+  hush();
+  const fromBand = inBand();
+  leavePlace();
+  state.atHome = true;
+  app.inert = true;
+  launchScreen.inert = false;
+  launchScreen.classList.remove("is-dismissed");
+  setLaunchMode(fromBand ? "band" : launchMode());
+  startLaunchPreview(voice);
+}
+
 export async function startStage(mode = "air-strings", sourceButton = startButton, plan = "full") {
-  if (state.stageStarted || state.stageStarting) return;
+  if (state.stageStarting || (state.stageStarted && !state.atHome)) return;
+  const first = !state.stageStarted;
   state.stageStarting = true;
   modeStartButtons.forEach((button) => { button.disabled = true; });
   sourceButton.querySelector("[data-start-label]").textContent = "Opening camera…";
   permissionError.textContent = "";
   try {
-    const microphone = await openCamera(state.extras && ["air-strings", "academy"].includes(mode));
+    await openCamera();
     if (!state.audioContext) await startAudio();
-    watchAudio();
-    loadInstrumentSamples();
-    state.stageStarted = true;
-    state.modeBeforeLessons = null;
-    if (microphone) ensureClapDetection(microphone);
-    launchScreen.classList.add("is-dismissed");
-    launchScreen.inert = true;
-    stopLaunchPreview();
-    app.inert = false;
-    resizeCanvas();
-    video.addEventListener("resize", resizeCanvas);
-    switchMode(mode, plan);
-    requestAnimationFrame(drawFrame);
+    if (first) {
+      watchAudio();
+      loadInstrumentSamples();
+      state.stageStarted = true;
+      state.modeBeforeLessons = null;
+      video.addEventListener("resize", resizeCanvas);
+      requestAnimationFrame(drawFrame);
+    }
+    await plan?.arriving;
+    leaveHome(mode, plan);
   } catch (error) {
     console.error("Could not start", error);
     permissionError.textContent = cameraProblem(error);
+    if (plan?.parts) cancelFlight();
     modeStartButtons.forEach((button) => {
       button.disabled = false;
       button.querySelector("[data-start-label]").textContent = button === sourceButton ? "Try again" : defaultStartLabels.get(button);
     });
     return;
   } finally { state.stageStarting = false; }
-  await finishLoadingTracker();
+  if (first) await finishLoadingTracker();
+  if (!plan?.parts) offerFit();
 }
 
 async function finishLoadingTracker() {

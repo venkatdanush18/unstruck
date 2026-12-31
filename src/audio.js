@@ -1,5 +1,8 @@
 // Every sound Unstruck makes: samples, synthesis, amplifiers and effects.
-import { midiNoteOff, midiNoteOn, sendMidiNote } from "./midi.js";
+import { allMidiOff, midiNoteOff, midiNoteOn, sendMidiNote } from "./midi.js";
+import { connectIndianSounds, harmoniumVoice, keepDrone, playSitar, playHandDrum, prepareIndianSounds, stopDrone } from "./indian-sounds.js";
+import { indianVoices } from "./indian.js";
+import { addToLoop } from "./timing.js";
 import { sampleSources, state, tone } from "./state.js";
 
 const context = () => state.audioContext;
@@ -11,6 +14,8 @@ const ringingCymbals = new Map();
 const heldNotes = new Map();
 let noise = null;
 let echo = null;
+// Everything that is making sound now, so that one key can stop it all.
+const sounding = new Set();
 
 function ampCurve(drive) {
   if (!ampCurves.has(drive)) {
@@ -27,6 +32,10 @@ function ampCurve(drive) {
 
 const node = (type, settings = {}) => {
   const created = context()[`create${type}`]();
+  if (type === "Oscillator" || type === "BufferSource") {
+    sounding.add(created);
+    created.addEventListener("ended", () => sounding.delete(created));
+  }
   for (const [name, value] of Object.entries(settings)) {
     if (created[name] instanceof AudioParam) created[name].value = value;
     else created[name] = value;
@@ -60,10 +69,13 @@ export async function startAudio() {
   const delay = audio.createDelay(2);
   const feedback = gain(0.34);
   const damping = filter("lowpass", 2600);
-  echo = { input: gain(1), delay };
+  echo = { input: gain(1), delay, feedback };
+  state.recordingTap = audio.createMediaStreamDestination();
+  limiter.connect(state.recordingTap);
   chain(echo.input, delay, damping, state.masterGain);
   chain(damping, feedback, delay);
   setEchoTempo(state.tempo);
+  connectIndianSounds({ node, gain, filter, chain, playSample, drumTone, noiseBurst });
   await Promise.race([audio.resume(), new Promise((resolve) => window.setTimeout(resolve, 400))]);
 }
 
@@ -123,16 +135,26 @@ export function loadInstrumentSamples() {
     for (const voice of ["piano", "guitar", "bass"]) {
       state.instrumentSamples.set(voice, sampleSources[voice].map(([root]) => state.instrumentSamples.get(`${voice}:${root}`)).filter(Boolean));
     }
+    if (indianVoices.includes(state.activeVoice)) prepareIndianSounds();
     return state.instrumentSamples;
   });
   return state.sampleLoadPromise;
 }
 
+// The recording nearest to a note. When a neighbor is almost as near, the two take turns,
+// so a repeated note never sounds like the same recording twice in a row.
+const turns = new Map();
 function closestSample(voice, midi) {
   const samples = state.instrumentSamples.get(voice);
   if (!samples?.length) return null;
-  return samples.reduce((closest, sample) => Math.abs(sample.root - midi) < Math.abs(closest.root - midi) ? sample : closest);
+  const away = (sample) => Math.abs(sample.root - midi);
+  const nearest = [...samples].sort((a, b) => away(a) - away(b));
+  const usable = nearest.filter((sample) => away(sample) <= away(nearest[0]) + (voice === "piano" ? 1 : 2) && away(sample) <= 3).slice(0, 2);
+  const turn = (turns.get(voice) ?? 0) + 1;
+  turns.set(voice, turn);
+  return usable[turn % usable.length] ?? nearest[0];
 }
+const about = (share) => 1 + (Math.random() * 2 - 1) * share;
 
 // One amplifier per sound, shared by all strings. Strings distort against each other in it, which is what makes a power chord growl.
 function amp(sound) {
@@ -201,8 +223,10 @@ export function chokeDrum(id) {
   return true;
 }
 
-function playSample(sample, { midi = sample.root, at, level, duration, output, vibrato = 0, string = null, muted = false, pan = 0, cymbal = null }) {
-  const rate = typeof midi === "number" && typeof sample.root === "number" ? 2 ** ((midi - sample.root) / 12) : 1;
+function playSample(sample, { midi = sample.root, at, level, duration, output, vibrato = 0, string = null, muted = false, bright = 0, pan = 0, cymbal = null }) {
+  // No player hits twice with exactly the same force, and no string is perfectly in tune.
+  const rate = (typeof midi === "number" && typeof sample.root === "number" ? 2 ** ((midi - sample.root) / 12) : 1) * about(0.0014);
+  level *= about(0.06);
   const available = (sample.buffer.duration - sample.start) / rate - 0.02;
   const length = Math.max(0.04, Math.min(duration, available));
   const release = Math.min(length * 0.5, 0.22);
@@ -224,6 +248,7 @@ function playSample(sample, { midi = sample.root, at, level, duration, output, v
     ? chain(node("StereoPanner", { pan: Math.max(-0.85, Math.min(0.85, pan)) }), output)
     : output;
   if (muted) chain(source, filter("lowpass", 1500), envelope, dest);
+  else if (bright) chain(source, filter("lowpass", bright), envelope, dest);
   else chain(source, envelope, dest);
   source.start(at, sample.start);
   source.stop(at + length + 0.02);
@@ -393,7 +418,9 @@ function playString(frequency, voice, sound, velocity, at, duration, { string, m
   const key = string === null || string === undefined ? null : `${voice}-${sound === "lead" || sound === "solo" ? "solo" : string}`;
   const sample = closestSample(voice === "bass" ? "bass" : "guitar", midi);
   if (sample) {
-    playSample(sample, { midi, at, level, duration, output, vibrato, string: key, muted, pan });
+    // A soft pluck is dull and a hard one is bright, not only louder. Distortion evens that out by itself.
+    const bright = driven ? 0 : (voice === "bass" ? 500 : 1500) + (voice === "bass" ? 2600 : 8500) * Math.min(1, velocity) ** 1.6;
+    playSample(sample, { midi, at, level, duration, output, vibrato, string: key, muted, bright, pan });
     return;
   }
   playSample({ root: midi, buffer: createPluckedString(frequency, muted ? 0.3 : duration), start: 0, level: 1 }, { midi, at, level, duration, output, string: key, muted, pan });
@@ -411,12 +438,21 @@ function createPluckedString(frequency, seconds) {
   return buffer;
 }
 
-const noteLength = { piano: 2.4, bass: 2.2, metal: 3.4, guitar: 3, synth: 0.6 };
+const noteLength = { piano: 2.4, bass: 2.2, metal: 3.4, guitar: 3, synth: 0.6, dholak: 1, tabla: 1, sitar: 3.4, harmonium: 0.7 };
+
+// The first take fills an empty loop. While the loop runs, new notes join it as another layer.
+function keepNote(entry) {
+  if (!state.loopPlaying) { state.recordedNotes.push(entry); return; }
+  entry.layer = state.recordingLayer;
+  const at = (context().currentTime - state.loopPosition.cycleStart) * 1000;
+  state.loopPosition = addToLoop(state.recordedNotes, state.recordedLength, state.loopPosition, entry, at);
+}
 
 function remember(note) {
+  state.notesPlayed += 1;
   if (!state.recording) return null;
   const entry = { at: Math.max(0, (context().currentTime - state.recordStartedAt) * 1000), ...note };
-  state.recordedNotes.push(entry);
+  keepNote(entry);
   return entry;
 }
 
@@ -430,8 +466,13 @@ export function playNote(frequency, voice = state.activeVoice, loopReplay = fals
   if (!loopReplay) remember({ frequency, voice, velocity, sampleKey, options: { ...options, sound } });
   const at = Math.max(context().currentTime, when);
   const duration = options.duration || noteLength[voice] * tone.sustain;
-  sendMidiNote(frequency, velocity, voice, sampleKey, when, options.muted ? 0.09 : options.duration);
-  if (voice === "drums") playDrum(sampleKey || "snare", sound, velocity, at, Boolean(options.rim));
+  // The band in Learn stays off MIDI: only what the player plays goes out.
+  if (!options.quiet) sendMidiNote(frequency, velocity, voice, sampleKey, when, options.muted ? 0.09 : options.duration);
+  keepDrone(voice, at);
+  if (voice === "dholak" || voice === "tabla") playHandDrum(voice, sampleKey || "na", sound, velocity, at);
+  else if (voice === "sitar") playSitar(frequency, sound, velocity, at, duration, options);
+  else if (voice === "harmonium") harmoniumVoice(frequency, sound, velocity, at).release(at + duration);
+  else if (voice === "drums") playDrum(sampleKey || "snare", sound, velocity, at, Boolean(options.rim));
   else if (voice === "synth") synthVoice(frequency, sound, velocity, at, options.brightness ?? 0.6).release(at + duration);
   else if (voice === "piano") playKeys(frequency, sound, velocity, at, duration);
   else playString(frequency, voice, sound, velocity, at, duration, options);
@@ -446,12 +487,15 @@ export function playMutedTick(velocity = 0.6) {
 // Notes that last as long as a hand holds them. id names the hand.
 export function holdNote(id, frequency, brightness) {
   if (!state.audioContext || !state.masterGain) return;
-  const sound = state.sounds.synth;
+  const voice = state.activeMode === "harmonium" ? "harmonium" : "synth";
+  const sound = state.sounds[voice];
+  const make = (at) => voice === "harmonium" ? harmoniumVoice(frequency, sound, 0.9, at) : synthVoice(frequency, sound, 0.9, at, brightness);
+  keepDrone(voice);
   const now = context().currentTime;
   const held = heldNotes.get(id);
   state.lastInstrumentAt = performance.now();
-  if (held && held.sound === sound && (sound !== "pluck" || held.frequency === frequency)) {
-    held.voice.glide(frequency, brightness, now);
+  if (held && held.sound === sound && (voice === "harmonium" || sound === "pluck" ? held.frequency === frequency : true)) {
+    held.voice.glide?.(frequency, brightness, now);
     if (held.frequency === frequency) return;
     // A glide is a new note for a loop and for MIDI.
     finishHeld(held, now);
@@ -462,8 +506,8 @@ export function holdNote(id, frequency, brightness) {
     return;
   }
   releaseNote(id);
-  const entry = remember({ frequency, voice: "synth", velocity: 0.9, sampleKey: null, options: { sound, brightness } });
-  heldNotes.set(id, { voice: synthVoice(frequency, sound, 0.9, now, brightness), sound, frequency, startedAt: now, entry });
+  const entry = remember({ frequency, voice, velocity: 0.9, sampleKey: null, options: { sound, brightness } });
+  heldNotes.set(id, { voice: make(now), sound, frequency, startedAt: now, entry });
   midiNoteOn(frequency, 0.9);
 }
 
@@ -479,6 +523,24 @@ export function releaseNote(id) {
   finishHeld(held, now);
   held.voice.release(now);
   heldNotes.delete(id);
+}
+
+// The panic button: everything stops, echoes and room included, and playing works again half a second later.
+export function silence() {
+  if (!state.audioContext) return;
+  releaseAllNotes();
+  stopDrone();
+  const now = context().currentTime;
+  for (const source of sounding) { try { source.stop(now + 0.05); } catch {} }
+  sounding.clear();
+  ringing.clear();
+  const quiet = now + echo.delay.delayTime.value + 0.1;
+  for (const [part, level] of [[state.masterGain, () => tone.amp], [state.roomGain, () => tone.room], [echo.feedback, () => 0.34]]) {
+    part.gain.cancelScheduledValues(now);
+    part.gain.setTargetAtTime(0, now, 0.012);
+    part.gain.setTargetAtTime(level(), quiet, 0.02);
+  }
+  allMidiOff();
 }
 
 export function releaseAllNotes() { for (const id of [...heldNotes.keys()]) releaseNote(id); }

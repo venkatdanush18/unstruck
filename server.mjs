@@ -19,6 +19,7 @@ const types = {
   ".svg": "image/svg+xml",
   ".task": "application/octet-stream",
   ".wasm": "application/wasm",
+  ".webp": "image/webp",
   ".webmanifest": "application/manifest+json; charset=utf-8",
   ".woff2": "font/woff2",
 };

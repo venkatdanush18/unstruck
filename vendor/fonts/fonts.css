@@ -1,4 +1,14 @@
-/* Urbanist (SIL Open Font License, see ../licenses). Used where the computer has no Apple or Windows system font. */
+/* Mona Sans by GitHub (SIL Open Font License, see ../licenses). Weight and width can both change smoothly. */
+@font-face {
+  font-family: "Mona Sans";
+  font-style: normal;
+  font-weight: 200 900;
+  font-stretch: 75% 125%;
+  font-display: block;
+  src: url("./mona-sans-latin.woff2") format("woff2");
+}
+
+/* Urbanist (SIL Open Font License, see ../licenses). Used if Mona Sans cannot load. */
 @font-face {
   font-family: "Urbanist";
   font-style: normal;

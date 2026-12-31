@@ -1,0 +1,20 @@
+{
+  "name": "unstruck",
+  "productName": "Unstruck",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Play holographic instruments with your bare hands",
+  "homepage": "https://github.com/venkatdanush18/unstruck",
+  "author": "Venkat's Tech",
+  "license": "SEE LICENSE IN LICENSE",
+  "main": "main.cjs",
+  "desktopName": "unstruck.desktop",
+  "scripts": {
+    "start": "electron .",
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "electron": "45.8.3",
+    "electron-builder": "26.18.0"
+  }
+}

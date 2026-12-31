@@ -1,6 +1,7 @@
-// The six instruments, part by part. Playable positions (strings, keys, drum heads) are exact: play.js aims at them.
+// The instruments, part by part. Playable positions (strings, keys, drum heads) are exact: play.js aims at them.
 import * as THREE from "../../vendor/three/three.module.js";
 import { whiteShare } from "../../theme.js";
+import { buildDholak, buildHarmonium, buildSitar, buildTabla } from "./indian.js";
 import { ball, box, cable, circle, hoop, Kit, plate, rod, roundedRect, turned } from "./kit.js";
 
 const quarter = Math.PI / 2;
@@ -181,7 +182,7 @@ const isBlackKey = (index) => [1, 3, 6, 8, 10].includes(index % 12);
 
 // A keyboard tilted toward the player. key.edges holds each key's left and right side in semitones.
 const deckPlace = { at: [0, -0.5, 0.3], turn: [0.95, 0, 0] };
-function addKeyboard(kit, count, step, length, hammers) {
+export function addKeyboard(kit, count, step, length, hammers) {
   const start = -step * (count - 1) / 2;
   const keys = range(count, (index) => {
     const sharp = isBlackKey(index);
@@ -411,10 +412,11 @@ function buildDrums() {
     // Cymbals are seen at an angle, so they are wider than they are tall.
     { id: "cymbal", position: [1.42, 1.28, 0.2], radius: 0.78, flat: 0.66 }, { id: "hat", position: [-1.66, 1.05, 0.15], radius: 0.52, flat: 0.75 },
   ];
-  return { parts: kit.build(), data: { pads } };
+  return { parts: kit.build(), data: { ids: drumIds, pads } };
 }
 
 export const builders = {
   guitar: () => buildElectric("guitar"), metal: () => buildElectric("metal"), bass: () => buildElectric("bass"),
   synth: buildSynth, piano: buildPiano, drums: buildDrums,
+  dholak: () => buildDholak(), tabla: () => buildTabla(), sitar: () => buildSitar(), harmonium: () => buildHarmonium(),
 };

@@ -7,6 +7,16 @@ export function takeLength(elapsed, lastNoteAt, barLength = 0) {
   return Math.max(bars, Math.floor(lastNoteAt / barLength) + 1) * barLength;
 }
 
+// Adds a note to a loop that is playing. at: milliseconds since the start of this round; negative when the next round is already planned.
+// The note sounded just now, so it is not played again before the next round.
+export function addToLoop(notes, length, position, note, at) {
+  note.at = (at % length + length) % length;
+  let place = notes.findIndex((other) => other.at > note.at);
+  if (place < 0) place = notes.length;
+  notes.splice(place, 0, note);
+  return { ...position, index: position.index + (at >= 0 && place <= position.index ? 1 : 0) };
+}
+
 // The notes that start before `until`, and where to continue next time. Notes missed while the tab slept are skipped.
 export function nextLoopNotes(notes, length, position, now, until) {
   const due = [];

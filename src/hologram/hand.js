@@ -1,7 +1,8 @@
 // The guide hands: a real hand shape, bent at its joints and drawn as projected light with its bones glowing inside.
 import * as THREE from "../../vendor/three/three.module.js";
 import { faces, joints, jointIndices, jointWeights, positions, span, wire } from "../../vendor/hand/hand-mesh.js";
-import { palette, whiteShare } from "../../theme.js";
+import { whiteShare } from "../../theme.js";
+import { tint } from "./tint.js";
 
 const unpack = (text, Type) => new Type(Uint8Array.from(atob(text), (character) => character.charCodeAt(0)).buffer);
 const rest = Float32Array.from(unpack(positions, Int16Array), (value) => value / 32767 * span);
@@ -166,7 +167,6 @@ function projectionBase() {
     .setAttribute("aTone", new THREE.Float32BufferAttribute(strengths, 1));
 }
 
-const color = (hex) => new THREE.Color().setStyle(hex, THREE.LinearSRGBColorSpace);
 const smooth = (low, high, value) => { const share = Math.max(0, Math.min(1, (value - low) / (high - low))); return share * share * (3 - 2 * share); };
 
 // White fingers, so the pose is easy to read, and a white cuff. The palm is blue.
@@ -181,7 +181,7 @@ const tones = Float32Array.from({ length: count }, (_, index) => {
 const bones = joints.flatMap((_, joint) => joint ? [parentOf[joint], joint] : []);
 
 export function createHand(mirror = false) {
-  const shared = { uTime: { value: 0 }, uBlue: { value: color(palette.blue) }, uGlow: { value: color(palette.glow) }, uWhite: { value: color(palette.white) } };
+  const shared = { uTime: { value: 0 }, uBlue: { value: tint.body }, uGlow: { value: tint.glow }, uWhite: { value: tint.white } };
   const position = new THREE.BufferAttribute(new Float32Array(rest), 3).setUsage(THREE.DynamicDrawUsage);
   const normal = new THREE.BufferAttribute(new Float32Array(restNormals), 3).setUsage(THREE.DynamicDrawUsage);
   const shape = (index) => {
@@ -225,11 +225,8 @@ export function createHand(mirror = false) {
   const matrices = joints.map(() => new THREE.Matrix4());
   const point = new THREE.Vector3();
   let current = null;
-  function setPose(pose) {
-    const key = JSON.stringify(pose);
-    if (key === current) return;
-    current = key;
-    bendJoints(pose, matrices);
+  // Bends the vertices to where the joints are now.
+  function skinTo() {
     const to = position.array;
     const facing = normal.array;
     for (let index = 0; index < count; index += 1) {
@@ -253,10 +250,51 @@ export function createHand(mirror = false) {
     matrices.forEach((matrix, joint) => point.copy(jointAt[joint]).applyMatrix4(matrix).toArray(knots.array, joint * 3));
     position.needsUpdate = normal.needsUpdate = knots.needsUpdate = true;
   }
+  function setPose(pose) {
+    const key = JSON.stringify(pose);
+    if (key === current) return;
+    current = key;
+    bendJoints(pose, matrices);
+    skinTo();
+  }
+  // Follows a real hand. points: the 21 places of a tracked hand (wrist, then four per finger from the thumb), in the group's own space.
+  const [spot, toward, turned, face, slant, size] = [0, 0, 0, 0, 0, 0].map(() => new THREE.Vector3());
+  const [aim, palmTurn] = [new THREE.Quaternion(), new THREE.Quaternion()];
+  const [frame, restFrame, scaled] = [new THREE.Matrix4(), new THREE.Matrix4(), new THREE.Matrix4()];
+  const palmFrame = (into, wrist, index, little, flip) => {
+    const up = index.clone().add(little).multiplyScalar(0.5).sub(wrist).normalize();
+    const out = index.clone().sub(wrist).cross(little.clone().sub(wrist)).normalize().multiplyScalar(flip);
+    return into.makeBasis(up.clone().cross(out).normalize(), up, out);
+  };
+  palmFrame(restFrame, jointAt[0], jointAt[6], jointAt[21], 1);
+  function track(points) {
+    current = null;
+    layers.at(-1).visible = false;
+    // Joints of the drawn hand and the tracked points that they belong to. The first joint of each finger lies inside the palm.
+    const at = (joint) => joint === 0 ? points[0] : joint < 5 ? points[joint] : (joint - 5) % 5 === 0
+      ? spot.copy(points[0]).lerp(points[Math.floor((joint - 5) / 5) * 4 + 5], 0.32) : points[Math.floor((joint - 5) / 5) * 4 + 5 + (joint - 6) % 5];
+    const scale = points[0].distanceTo(points[9]) / jointAt[0].distanceTo(jointAt[11]);
+    palmFrame(frame, points[0], points[5], points[17], 1);
+    palmTurn.setFromRotationMatrix(scaled.multiplyMatrices(frame, restFrame.clone().transpose()));
+    size.setScalar(scale);
+    joints.forEach((_, joint) => {
+      aim.copy(palmTurn);
+      const last = joint === 4 || joint > 4 && (joint - 5) % 5 === 4;
+      const [from, next] = last ? [joint - 1, joint] : [joint, joint + 1];
+      if (joint !== 0 && (joint < 5 || (joint - 5) % 5 > 0)) {
+        toward.copy(jointAt[next]).sub(jointAt[from]).normalize().applyQuaternion(palmTurn);
+        turned.copy(at(next)).sub(face.copy(at(from))).normalize();
+        aim.premultiply(swing.setFromUnitVectors(toward, turned));
+      }
+      slant.copy(jointAt[joint]).negate();
+      matrices[joint].compose(face.copy(at(joint)), aim, size).multiply(step.makeTranslation(slant.x, slant.y, slant.z));
+    });
+    skinTo();
+  }
   setPose(poses.open);
   const dispose = () => {
     for (const geometry of [skin, mesh, skeleton, nodes, base]) geometry.dispose();
     layers.forEach((layer) => layer.material.dispose());
   };
-  return { group, values: shared, setPose, dispose };
+  return { group, values: shared, setPose, track, dispose };
 }

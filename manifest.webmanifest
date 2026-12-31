@@ -1,7 +1,7 @@
 {
   "name": "Unstruck — Gesture Instruments",
   "short_name": "Unstruck",
-  "description": "Play six holographic 3D instruments and Air Strings with your bare hands using a webcam.",
+  "description": "Play real instruments in the air with a camera and your bare hands.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

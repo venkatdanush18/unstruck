@@ -3,7 +3,7 @@
 import { playfield, video } from "./dom.js";
 
 // Type for text drawn on a canvas, the same as --font in looks.css.
-export const labelFont = '-apple-system, BlinkMacSystemFont, "Segoe UI", Urbanist, sans-serif';
+export const labelFont = '"Mona Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Urbanist, sans-serif';
 
 export const view = { field: { left: 0, top: 0, width: 1280, height: 720 }, camera: { x: 0, y: 0, width: 1280, height: 720 } };
 

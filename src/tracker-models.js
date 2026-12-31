@@ -19,7 +19,8 @@ export async function loadModels() {
   const fileset = await vision.FilesetResolver.forVisionTasks(wasmUrl);
   const hands = await create(vision.HandLandmarker, fileset, {
     baseOptions: { modelAssetPath: handModel, delegate: "GPU" }, runningMode: "VIDEO", numHands: 2,
-    minHandDetectionConfidence: 0.48, minHandPresenceConfidence: 0.45, minTrackingConfidence: 0.48,
+    // A fast hand is a blurred hand. Letting go of it too early costs several pictures until it is found again, and with them the note.
+    minHandDetectionConfidence: 0.42, minHandPresenceConfidence: 0.3, minTrackingConfidence: 0.3,
   }, "hand");
   const body = await create(vision.PoseLandmarker, fileset, {
     baseOptions: { modelAssetPath: bodyModel, delegate: "GPU" }, runningMode: "VIDEO", numPoses: 1,

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Download Unstruck</title>
+<link rel="icon" href="./favicon.svg">
+<link rel="stylesheet" href="./vendor/fonts/fonts.css">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; padding: 64px 24px; background: #09090a; color: #fff; font: 400 17px/1.55 "Mona Sans", -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 760px; margin: 0 auto; }
+  header img { width: 72px; display: block; border-radius: 16px; }
+  h1 { font-size: clamp(40px, 8vw, 64px); line-height: 1.05; letter-spacing: -.03em; margin: 24px 0 12px; }
+  p { color: #b9b9be; margin: 0 0 16px; }
+  a { color: #fff; }
+  a:focus-visible, label:focus-within { outline: 2px solid #fff; outline-offset: 3px; }
+  .tabs { display: flex; gap: 4px; padding: 4px; margin: 36px 0 28px; border-radius: 99px; background: #1b1b1e; width: fit-content; max-width: 100%; }
+  .tabs input { position: absolute; opacity: 0; }
+  .tabs label { padding: 10px 24px; border-radius: 99px; cursor: pointer; color: #b9b9be; font-weight: 600; }
+  .tabs label:has(:checked) { background: #fff; color: #09090a; }
+  section { display: none; }
+  body:has(#mac:checked) .mac, body:has(#windows:checked) .windows, body:has(#linux:checked) .linux { display: block; }
+  .get { display: inline-block; padding: 15px 30px; margin: 0 10px 12px 0; border-radius: 99px; background: #fff; color: #09090a; font-weight: 650; text-decoration: none; }
+  .get.second { background: #1b1b1e; color: #fff; }
+  ol { margin: 20px 0 0; padding-left: 24px; }
+  li { margin: 0 0 12px; padding-left: 6px; }
+  .note { margin-top: 24px; font-size: 15px; }
+  footer { margin-top: 48px; padding-top: 24px; border-top: 1px solid #2a2a2e; font-size: 15px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="./docs/images/unstruck-icon.png" alt="">
+    <h1>Download Unstruck</h1>
+    <p>Free. Nothing else to install. You need a camera and a screen of at least 1280 x 720.</p>
+  </header>
+  <div class="tabs" role="radiogroup" aria-label="Your computer">
+    <label><input type="radio" name="system" id="mac" checked>Mac</label>
+    <label><input type="radio" name="system" id="windows">Windows</label>
+    <label><input type="radio" name="system" id="linux">Linux</label>
+  </div>
+  <section class="mac">
+    <a class="get" href="https://github.com/venkatdanush18/unstruck/releases/latest/download/Unstruck-mac-arm64.dmg">Download for Apple chip</a>
+    <a class="get second" href="https://github.com/venkatdanush18/unstruck/releases/latest/download/Unstruck-mac-x64.dmg">Intel Mac</a>
+    <p>Macs with M1 or newer have an Apple chip. The Apple menu, About This Mac shows which one you have. macOS 12 or newer.</p>
+    <ol>
+      <li>Open the download and drag Unstruck into Applications.</li>
+      <li>Open Unstruck. The first time, your Mac says it could not check the app. Close that message.</li>
+      <li>Open System Settings, Privacy &amp; Security. Scroll down and click <b>Open Anyway</b>, then <b>Open</b>. This is needed once for each version.</li>
+      <li>Allow the camera.</li>
+    </ol>
+  </section>
+  <section class="windows">
+    <a class="get" href="https://github.com/venkatdanush18/unstruck/releases/latest/download/Unstruck-windows-setup.exe">Download for Windows</a>
+    <p>Windows 10 or 11.</p>
+    <ol>
+      <li>Open the download. If you see "Windows protected your PC", click <b>More info</b>, then <b>Run anyway</b>.</li>
+      <li>Unstruck installs itself, opens, and puts an icon on your desktop.</li>
+      <li>If the camera stays off, open Settings, Privacy &amp; security, Camera, and let desktop apps use it.</li>
+    </ol>
+    <p class="note">On some Windows 11 computers Smart App Control blocks the app with no way to continue. Leave that protection on and <a href="./">play in the browser</a>, in Edge or Chrome.</p>
+  </section>
+  <section class="linux">
+    <a class="get" href="https://github.com/venkatdanush18/unstruck/releases/latest/download/Unstruck-linux.deb">Ubuntu, Debian, Mint</a>
+    <a class="get second" href="https://github.com/venkatdanush18/unstruck/releases/latest/download/Unstruck-linux.AppImage">Other Linux</a>
+    <p>For 64-bit Intel and AMD computers.</p>
+    <ol>
+      <li><b>Ubuntu, Debian, Mint:</b> open the download with your software installer and click Install, or run <code>sudo apt install ./Unstruck-linux.deb</code> in the download folder.</li>
+      <li><b>Other Linux:</b> right-click the file, open Properties, allow it to run as a program, then double-click it.</li>
+    </ol>
+  </section>
+  <p class="note">Why the warning? Apple and Microsoft show it for apps without a paid certificate. Unstruck is free, and <a href="https://github.com/venkatdanush18/unstruck">anyone can read its code</a>.</p>
+  <footer>
+    <p><a href="https://github.com/venkatdanush18/unstruck/blob/main/docs/GUIDE.md">Guide</a> · <a href="https://github.com/venkatdanush18/unstruck/releases/latest">All files and what is new</a> · <a href="https://github.com/venkatdanush18/unstruck/issues/new/choose">Report a problem</a></p>
+    <p>No download wanted? <a href="./">Play in Chrome or Edge</a>.</p>
+    <p>To update, download again and install over the old one. Your recordings and setups stay. Work saved in a browser stays in that browser: move setups with Export and Import, and download the recordings you want to keep. The Windows and Intel Mac apps are new and have not been tried on many computers yet.</p>
+  </footer>
+</main>
+<script>
+  const system = navigator.userAgent;
+  document.getElementById(/Windows/.test(system) ? "windows" : /Linux|X11/.test(system) ? "linux" : "mac").checked = true;
+</script>
+</body>
+</html>

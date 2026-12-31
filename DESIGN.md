@@ -15,6 +15,8 @@
 
 ## Holograms: 60% blue, 40% white
 
+The player chooses the hologram color. Every choice (`src/colors.js`) is a body, a glow and a near-white, and takes the places of the blue, glow and white below. The 60/40 rule is measured with the original blue. Buttons, panels and text never take the color; falling light in Learn and confetti do.
+
 The holograms are drawn as projected light, not as solid objects. Each model is one glass surface and one set of lines, drawn in four passes: lines hidden inside, a depth pass, the front glass, and the front edges. Edges facing away burn brightest, thin scan lines and a slow band of light run through the body, and a bloom pass lets bright edges glow into the air. When an instrument opens, its parts fly together. Turning rings, dust and fret markers sit around it.
 
 Bodies are blue. The parts you touch (strings, frets, keys, drum heads, fingers) are white, so the color also shows where to play. The code is in `src/hologram/`: `kit.js` joins parts, `models.js` holds the instruments, `hand.js` the guide hands, `light.js` the shaders, `stagecraft.js` the surroundings.
@@ -29,20 +31,28 @@ Unstruck uses monochrome dark glass over a black-and-white camera feed so the 60
 
 Controls are clear glass: they blur what is behind them and have a bright edge. Only small pieces do this, because blurring live video costs frames. When the screen stays under 45 FPS for three seconds, the glass turns solid.
 
-Type is the system font: San Francisco on a Mac, Segoe on Windows. Urbanist ships with the app for other systems.
+Type is Mona Sans (variable, SIL OFL 1.1), which ships with the app. Large names use its wide, heavy cut; small text is regular width.
 
 ## Motion
 
-- Movement is short (about 0.15 to 0.2 seconds) and only confirms an action. With "reduce motion" on, the launch hologram stays still.
+- While an instrument is open, movement is short (about 0.15 to 0.2 seconds) and only confirms an action. The start screen may be livelier: names open letter by letter, the chosen button slides, panels spring open (`motion.css`, `src/motion.js`). With "reduce motion" on, all of that stays still and there is no flight.
 - When a note sounds, a music symbol rises from that spot: a hologram like the instruments, with the same light and the same 60/40 colors (`src/hologram/notes.js`). It drifts, sways and turns in the air, and fades in 1.7 to 2.6 seconds. Loud notes send up big, bright symbols and soft notes small ones. A held synth note sends up one every half second. At most 12 are on screen at once; a new note replaces the oldest. With "reduce motion" on they fade in place.
 
 ## Size
 
 `1rem` is 10 px at 1280x720 and grows with the window to 30 px at 4K, so the layout keeps its proportions.
 
+## The band
+
+`src/band/`: `members.js` says who is there, `song.js` is the song as data, `figure.js` loads the people and bends their joints, `gear.js` builds the real instruments, `playing.js` and `player.js` decide how hands move, `stage.js` holds floor, lamps and crowd, `lens.js` is the film camera, `scene.js` puts it together and `band.js` connects it to the page. The stage is rose, violet and blue light on near-black purple. People and instruments have natural colors under stage light. Each member still has one hologram color, and the player gets that color while in that place. The stage behind the player is dimmed and drawn at most 30 times a second, 12 on a slow computer, so hands and instrument stay fast.
+
+## Secret riff
+
+`src/account/`: `login.js` is the flow, `riff-view.js` the picture, `account.js` decides what is saved where, `service.js` talks to the online service and `config.js` switches it on. The picture has the concert stage colors: strings from rose over violet to blue on black. The riff numbers show only while a riff is made. Everything is saved on the computer first, and the account gets a copy, so a service that is asleep never gets in the way.
+
 ## Layout
 
-One window with the camera picture and one bar of glass over its lower edge. The note, a hint or a problem sits in a small pill at the top. Sound and More float over the right side of the picture, so the picture never changes size while playing. Lessons and calibration open beside the picture. The picture is never cropped, and instruments stay above the bar. While an instrument is open the picture is dimmed so the hologram stands out.
+One window with the camera picture and one bar of glass over its lower edge. The note, a hint or a problem sits in a small pill at the top. Sound, Stage and More float over the right side of the picture, so the picture never changes size while playing. Lessons and calibration open beside the picture. The picture is never cropped, and instruments stay above the bar. While an instrument is open the picture is dimmed so the hologram stands out.
 
 ## Name and logo
 

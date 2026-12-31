@@ -3,8 +3,8 @@
 :root,
 [data-look="dark"] {
   color-scheme: dark;
-  /* San Francisco on a Mac, Segoe on Windows. Urbanist ships with the app for everything else. */
-  --font: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", "Urbanist", system-ui, sans-serif;
+  /* Mona Sans ships with the app, so Unstruck looks the same on every computer. */
+  --font: "Mona Sans", -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", "Urbanist", system-ui, sans-serif;
   --radius: 1.6rem;
   --radius-panel: 3.2rem;
   --blue: #ffffff;

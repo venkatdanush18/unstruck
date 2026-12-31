@@ -1,33 +1,44 @@
 // Entry point: connects the page controls to the modules in src/.
 import { advanceAcademy, stepAcademy, updateAcademyLaunchCopy } from "./src/academy.js";
-import { beginCalibration, closeCalibration } from "./src/calibration.js";
+import { beginCalibration, closeCalibration, resetFit } from "./src/calibration.js";
 import { chooseCamera, watchDevices } from "./src/devices.js";
 import { toggleDiagnostics } from "./src/diagnostics.js";
 import {
   academyBackButton, academyButton, academyNextButton, academySkipButton,
-  calibrationButton, cameraSelect, diagnosticsButton, easyPlayButton, extrasButton, clearStringsButton, guidePanel,
+  calibrationButton, cameraSelect, diagnosticsButton, droneButton, easyPlayButton, extrasButton, fingersButton, clearStringsButton, guidePanel,
   instrumentExitButton, launchInstrumentButtons, loopButton, metronomeButton, midiButton, midiSelect,
   launchPlayButton, playfield, quickStartButton, recordButton, scaleButton, setupImportFile, setupSaveButton,
-  setupSelect, soundButton, soundButtons, startButton, swapHandsInput, toneButton, voiceButtons, voiceLockButton,
+  setupSelect, soundButton, soundButtons, startButton, swapHandsInput, toneButton, undoButton, voiceButtons, voiceLockButton,
 } from "./src/dom.js";
 import { toggleVoiceLock } from "./src/gestures.js";
 import { handleKeyDown, releaseSwitchKey, toggleAcademy, toggleCalibration } from "./src/keys.js";
-import { launchInstrument, startLaunchPreview } from "./src/launch.js";
+import { connectColors } from "./src/color-picker.js";
+import { connectCelebration } from "./src/celebrate.js";
+import { closeGuide, connectGuide, guideFor, openGuide } from "./src/guide.js";
+import { connectBand, joinFlight } from "./src/band/band.js";
+import { bandSong } from "./src/band/song.js";
+import { connectLibrary, drawRecordings, stopRecordingPlayback } from "./src/library.js";
+import { connectVoice } from "./src/voice.js";
+import { connectLaunch, launchInstrument, launchMode, setLaunchMode, showLaunchInstrument, startLaunchPreview } from "./src/launch.js";
+import { connectLearn, onLeave } from "./src/learn.js";
 import {
   clearRecordedTake, setMetronome, setTempo, startRecording, stopRecording, toggleLoop,
-  updateRecordingUI, updateTempoUI,
+  undoLayer, updateRecordingUI, updateTempoUI,
 } from "./src/looper.js";
 import { chooseMidiOutput, toggleMidiOutput } from "./src/midi.js";
 import { connectLooks } from "./src/looks.js";
+import { connectLogin } from "./src/account/login.js";
+import { connectMotion } from "./src/motion.js";
 import { restHands } from "./src/play.js";
 import { savePreference } from "./src/preferences.js";
-import { closeLessons, ensureClapDetection, returnToAirStrings, startStage, switchMode } from "./src/session.js";
+import { closeLessons, connectPower, ensureClapDetection, goHome, returnToAirStrings, startStage, switchMode } from "./src/session.js";
 import { exportSetups, importSetups, loadPerformanceSetup, refreshPresetSelect, savePerformanceSetup } from "./src/setups.js";
+import { connectStage, firstVoice, openSong } from "./src/stage.js";
 import { state } from "./src/state.js";
 import { clearAllStringsByClap } from "./src/strings.js";
 import { loadHandTracker, resizeCanvas } from "./src/tracking.js";
 import {
-  adjustTone, chooseSound, closeGuide, connectKnobs, cycleScale, openGuide, setEasyPlay, setExtras, setSensitivity, showHint,
+  adjustTone, chooseSound, connectKnobs, cycleScale, setDrone, setEasyPlay, setExtras, setFingers, setSensitivity, showHint,
   toggleSound, toggleToneControls, updateDeck, updateScaleUI, updateSensitivityUI, updateToneUI,
 } from "./src/ui.js";
 
@@ -37,11 +48,37 @@ const onClick = (target, action) => (typeof target === "string" ? document.query
 onClick(quickStartButton, () => startStage("academy", quickStartButton, "quick"));
 onClick(startButton, () => startStage("air-strings", startButton));
 onClick(launchPlayButton, () => startStage(launchInstrument(), launchPlayButton));
-launchInstrumentButtons.forEach((button) => onClick(button, () => startStage(button.dataset.launchInstrument, button)));
+// In Learn an instrument shows its lessons; on stage it opens right away.
+launchInstrumentButtons.forEach((button) => onClick(button, () => {
+  if (launchMode() === "learn") showLaunchInstrument(button.dataset.launchInstrument);
+  else startStage(button.dataset.launchInstrument, button);
+}));
+onClick("#launch-set-button", async (event) => {
+  await startStage(firstVoice(), event.currentTarget);
+  if (state.stageStarted && !state.atHome) openSong(0);
+});
+connectLibrary();
+const joinButton = document.querySelector("#launch-join-button");
+connectBand((voice) => {
+  if (state.stageStarting) return;
+  startStage(voice, joinButton, { ...bandSong, arriving: joinFlight(voice) });
+});
+connectMotion();
+connectLogin();
+connectLaunch((voice, song, button) => startStage(voice, button, song), drawRecordings, stopRecordingPlayback);
+connectLearn();
+onLeave(goHome);
+connectStage();
+connectPower();
+connectVoice();
+connectCelebration();
+connectColors();
+onClick("#home-button", goHome);
 
 connectLooks();
 
 // Instruments and lock
+onClick(droneButton, () => setDrone(!state.drone));
 voiceButtons.forEach((button) => onClick(button, () => switchMode(button.dataset.voice)));
 onClick(instrumentExitButton, returnToAirStrings);
 onClick(voiceLockButton, toggleVoiceLock);
@@ -50,12 +87,14 @@ onClick(voiceLockButton, toggleVoiceLock);
 onClick(recordButton, () => state.recording ? stopRecording() : startRecording());
 onClick(loopButton, toggleLoop);
 onClick("#clear-take-button", clearRecordedTake);
+onClick(undoButton, undoLayer);
 onClick(metronomeButton, () => setMetronome(!state.metroEnabled));
 onClick("#tempo-down", () => setTempo(state.tempo - 2));
 onClick("#tempo-up", () => setTempo(state.tempo + 2));
 onClick(scaleButton, cycleScale);
 soundButtons.forEach((button, index) => onClick(button, () => chooseSound(index)));
 onClick(easyPlayButton, () => setEasyPlay(!state.assist));
+onClick(fingersButton, () => setFingers(!state.fingers));
 connectKnobs();
 onClick(midiButton, toggleMidiOutput);
 midiSelect.addEventListener("change", () => chooseMidiOutput(midiSelect.value));
@@ -89,17 +128,26 @@ setupImportFile.addEventListener("change", async () => {
 onClick(clearStringsButton, clearAllStringsByClap);
 
 // Help, statistics, calibration, lessons
-onClick("#help-button", openGuide);
+document.querySelectorAll("[data-guide]").forEach((button) => onClick(button, () => openGuide(button.dataset.guide === "now" ? guideFor(state.activeMode) : button.dataset.guide)));
+connectGuide((place) => {
+  goHome();
+  if (place === "learn") { setLaunchMode("learn"); startStage("academy", quickStartButton, "quick"); }
+  else if (place.startsWith("mode-")) setLaunchMode(place.slice(5));
+  else { setLaunchMode("learn"); showLaunchInstrument(place); }
+});
 onClick("#guide-close", closeGuide);
 onClick(guidePanel, (event) => { if (event.target === guidePanel) closeGuide(); });
 onClick(diagnosticsButton, toggleDiagnostics);
 onClick(calibrationButton, toggleCalibration);
 onClick("#calibration-close", closeCalibration);
+// Another panel takes its place, instead of opening behind it.
+for (const other of ["#sound-button", "#stage-button", "#tone-button"]) document.querySelector(other).addEventListener("click", closeCalibration, true);
 onClick("#calibration-start", beginCalibration);
 onClick("#calibration-default", () => {
   setSensitivity(0.36, false);
+  resetFit();
   closeCalibration();
-  showHint("DEFAULT PINCH SETTING RESTORED", "⌁", 1400);
+  showHint("USUAL HAND SETTINGS RESTORED", "⌁", 1400);
 });
 onClick("#calibration-finish", closeCalibration);
 onClick(academyButton, toggleAcademy);

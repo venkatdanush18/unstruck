@@ -46,6 +46,9 @@ export function guitarNoteName(frequency) {
 // The MIDI note numbers one played note turns into. Drums use the General MIDI drum map.
 export function midiNotesFor(frequency, voice = "guitar", sampleKey = null) {
   const drumNotes = { kick: 36, snare: 38, hat: 42, tom: 50, floor: 43, cymbal: 49 };
+  // General MIDI has no tabla. Congas and bongos are the closest.
+  const tablaNotes = { ge: 64, ke: 61, na: 60, tin: 63, te: 62 };
+  if (["dholak", "tabla"].includes(voice)) return [tablaNotes[sampleKey] ?? 60];
   return voice === "drums"
     ? [drumNotes[sampleKey] || Math.max(35, Math.min(81, Math.round(69 + 12 * Math.log2(frequency / 440))))]
     : [Math.max(0, Math.min(127, Math.round(69 + 12 * Math.log2(frequency / 440))))];

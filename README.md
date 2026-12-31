@@ -1,136 +1,151 @@
 <div align="center">
 
-<img src="docs/images/hero-banner.jpg" alt="Unstruck — glowing vertical strings crossed by a champagne-gold harmonic wave" width="100%" />
-
-<br />
-
-<img src="docs/images/unstruck-icon.png" alt="Unstruck icon" width="82" />
+<img src="docs/images/unstruck-icon.png" alt="" width="96">
 
 # Unstruck
 
-**Play six blue-and-white holographic 3D instruments and Air Strings with your bare hands — from a single link, offline-ready.**
+**Play real instruments in the air. All you need is a camera and your hands.**
 
-[![Live Demo](https://img.shields.io/badge/try_live-GitHub_Pages-1E6BFF?style=flat-square)](https://venkatdanush18.github.io/unstruck/)
-[![License](https://img.shields.io/badge/license-Venkat's_Tech_OSL_v1.0-1d1d20?style=flat-square)](LICENSE)
-[![Platform](https://img.shields.io/badge/platform-Web_%7C_macOS_%7C_Windows_%7C_Linux-1d1d20?style=flat-square)](#run-anywhere)
-[![Offline](https://img.shields.io/badge/tracking-100%25_local_MediaPipe-5CB8FF?style=flat-square)](#architecture)
-[![CI](https://img.shields.io/github/actions/workflow/status/venkatdanush18/unstruck/ci.yml?style=flat-square&label=checks)](https://github.com/venkatdanush18/unstruck/actions)
+[Download](#download) · [Play in your browser](https://venkatdanush18.github.io/unstruck/) · [Guide](docs/GUIDE.md) · [What's new](CHANGELOG.md) · [Report a problem](https://github.com/venkatdanush18/unstruck/issues/new/choose)
 
-### [Open Unstruck in your browser →](https://venkatdanush18.github.io/unstruck/)
+[![Latest version](https://img.shields.io/github/v/release/venkatdanush18/unstruck?style=flat-square&label=version&color=1d1d20)](https://github.com/venkatdanush18/unstruck/releases/latest)
+[![Checks](https://img.shields.io/github/actions/workflow/status/venkatdanush18/unstruck/ci.yml?branch=main&style=flat-square&label=checks)](https://github.com/venkatdanush18/unstruck/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/license-Venkat's_Tech_OSL_1.0-1d1d20?style=flat-square)](LICENSE)
 
-No install required — works in **Chrome, Edge, and Chromium** on **macOS, Windows, and Linux** (also installable as a standalone desktop PWA).
+<img src="docs/images/start.jpg" alt="The Unstruck start screen: seven players on a concert stage. Click one to take that place." width="100%">
 
 </div>
 
----
+Unstruck turns your camera into an instrument. It follows all ten fingers and lets you strum, pluck and tap a guitar, a piano, a tabla and more, drawn as light in front of you. Learn a song, take a place in the band, or play live on stage.
 
-Unstruck is a dark-mode-only, camera-based gesture instrument for live performance. Three.js, MediaPipe, the hand/pose tracking models, the Urbanist font, and 31 CC0 audio samples all ship directly inside the app — **no CDN required**. Every fingertip (all five per hand, including thumb) is tracked independently with adaptive One-Euro smoothing in a dedicated worker thread.
+It is free, works without internet, and your camera picture never leaves your computer.
 
-<p align="center">
-  <img src="docs/images/instruments-showcase.jpg" alt="Unstruck holographic glass instruments: guitar, keyboard, and drums" width="100%" />
-</p>
+## Download
 
-<p align="center">
-  <img src="docs/images/home-screen.png" alt="Unstruck dark-mode launch screen with rotating holographic guitar preview" width="100%" />
-</p>
+| Your computer | Download | Needs |
+| --- | --- | --- |
+| **Mac, Apple chip** (M1 or newer) | [Unstruck-mac-arm64.dmg](https://github.com/venkatdanush18/unstruck/releases/latest/download/Unstruck-mac-arm64.dmg) | macOS 12 or newer |
+| **Mac, Intel** | [Unstruck-mac-x64.dmg](https://github.com/venkatdanush18/unstruck/releases/latest/download/Unstruck-mac-x64.dmg) | macOS 12 or newer |
+| **Windows** | [Unstruck-windows-setup.exe](https://github.com/venkatdanush18/unstruck/releases/latest/download/Unstruck-windows-setup.exe) | Windows 10 or 11, 64-bit |
+| **Ubuntu, Debian, Mint** | [Unstruck-linux.deb](https://github.com/venkatdanush18/unstruck/releases/latest/download/Unstruck-linux.deb) | 64-bit Intel or AMD |
+| **Other Linux** | [Unstruck-linux.AppImage](https://github.com/venkatdanush18/unstruck/releases/latest/download/Unstruck-linux.AppImage) | 64-bit Intel or AMD |
 
-## What Makes It Feel Real
+Nothing else to install. You need a camera and a screen of at least 1280 x 720. Phones and tablets are not supported.
 
-- **All 10 fingertips tracked individually (including both thumbs):** Every tip position and palm-normalized depth delta runs through an adaptive One-Euro filter with anatomical wrist pairing and side-continuity hysteresis.
-- **Zero-latency, balanced audio engine:** Decoded samples are multi-channel peak-normalized and trimmed of leading silence at load time, routed through tube-style asymmetric amp models, stereo room reverb, dotted-eighth echo, and a master limiter.
-- **60% blue / 40% white holographic light:** Custom GLSL shaders with fresnel rims, scan bands, bloom, turning measuring rings, drifting dust, and rising 3D music notes (verified automatically by `npm run measure`).
-- **Dark mode only:** Monochrome glass chrome keeps the focus on the camera and blue-and-white holograms (no light-mode toggle).
-- **Per-instrument expression:**
-  - **Guitar & Metal:** Perspective-accurate per-string crossing across all 5 right-hand fingertips, downstroke/upstroke ordering, Easy Play `×` muted-string badges + subtle muted-tick feedback when plucked solo (fixing "dead string" confusion on `Am`/`C`/`Dm` and Metal power chords), Free Play sticky per-finger fret locking + **live pitch bend**, legato hammer-ons, and palm-mute near the bridge.
-  - **Bass:** 5-finger fingerstyle plucking + **thumb slap boost**, optional pinch-pluck, Free Play live pitch bend, and dead-note feel.
-  - **Piano:** All 10 fingers (including thumbs) with palm-normalized depth, velocity-mapped hammer brightness, and chord play.
-  - **Synth:** Classic pinch-hold glissando + vertical brightness modulation **plus** independent 10-finger polyphonic tapping with smooth release.
-  - **Drums:** Fist palm hits + open-hand 5-finger rolls, **center vs. rimshot** hit zones on snare/toms, **pinch-to-choke** cymbals/hi-hat, stereo kit panning, and per-pad debounce.
-  - **Air Strings:** Create 5-note strings in mid-air and sweep with all 5 fingertips with screen-position **stereo panning**.
+**The first time you open it,** your computer warns you, because Unstruck is free and has no paid certificate from Apple or Microsoft.
 
-## Run Anywhere
+<details>
+<summary><b>Mac:</b> how to open it</summary>
 
-### 1. Open from a Single Link (No Install — Recommended)
+1. Open the download and drag Unstruck into Applications.
+2. Open Unstruck, and close the message that says your Mac could not check it.
+3. Go to **System Settings > Privacy & Security**, scroll down, click **Open Anyway**, then **Open**.
+4. Allow the camera.
 
-Open **[https://venkatdanush18.github.io/unstruck/](https://venkatdanush18.github.io/unstruck/)** in **Chrome, Edge, or Chromium** on **macOS, Windows, or Linux** and allow camera access.
+</details>
 
-- Install as a standalone desktop window via the **Install** button in Chrome/Edge's address bar (`manifest.webmanifest`).
-- Deploy your own copy free on **GitHub Pages**, **Netlify**, **Vercel**, or **Cloudflare Pages** (zero build step — publish `.`; every path is relative).
+<details>
+<summary><b>Windows:</b> how to open it</summary>
 
-### 2. Desktop Launchers (macOS, Windows, Linux)
+1. Open the download. If you see "Windows protected your PC", click **More info**, then **Run anyway**.
+2. Unstruck installs itself, opens, and puts an icon on your desktop.
+3. If the camera stays off, go to **Settings > Privacy & security > Camera** and let desktop apps use it.
 
-Requires **Node.js 18+** and **Google Chrome** or **Microsoft Edge**.
+On some Windows 11 computers Smart App Control blocks the app with no way to continue. Leave that protection on and [play in the browser](https://venkatdanush18.github.io/unstruck/) instead.
 
-- **macOS:** `npm run build:mac` then open `dist/Unstruck.app` (self-contained ~29 MB offline bundle with vendored MediaPipe/Three.js models and the 7-bar glass icon), or run `node launch.mjs`.
-- **Windows:** double-click `Start Unstruck.bat` (extract the ZIP first).
-- **Linux:** `bash desktop-app/launch-linux.sh` (or `node launch.mjs`).
-- **Any OS (server only):** `npm start` → [http://localhost:4173](http://localhost:4173).
+</details>
 
-The launchers use ports `4174–4179`. Browsers store saved setups per origin, so use **Export / Import** to move setups between addresses.
+<details>
+<summary><b>Linux:</b> how to open it</summary>
 
-## First Minute
+- **Ubuntu, Debian, Mint:** run `sudo apt install ./Unstruck-linux.deb` in the download folder, or open the file with your software installer.
+- **Other Linux:** allow the AppImage to run as a program (right-click, Properties), then double-click it.
 
-There are three moves:
+</details>
 
-- **Strum** (Guitar, Metal, Bass): left hand picks the chord or fretted note along the neck; right hand sweeps or fingerpicks across the strings.
-- **Tap** (Piano, Drums): move any fingertip (or a fist on Drums) down onto a key or pad.
-- **Pinch** (Synth): pinch on a key and hold, slide to change the note, raise/lower for brightness — or tap keys directly with all 10 fingers.
+Every release also has a `SHA256SUMS.txt`, so you can check your download.
 
-Click **Learn the three moves** on the launch screen to practice each one, or open **More → Lessons** anytime.
+**No download wanted?** [Play in Chrome or Edge](https://venkatdanush18.github.io/unstruck/). It is the same instrument.
 
-## Keyboard & Foot Pedals
+### Where it has been tested
 
-| Key | Action |
+| System | State |
 | --- | --- |
-| `1`–`6`, `0` | Guitar, Synth, Metal, Piano, Bass, Drums, Air Strings |
-| `Page Up` / `Page Down` | Previous or next instrument |
-| `R` / `L` | Record / Loop |
-| `S` / `T` / `E` | Sound panel / Next sound / Easy play |
-| `M`, `↑`, `↓` | Metronome on/off, Tempo up/down |
-| `Space` | Kick drum (in Drums) |
-| `K` / `P` | Lock instrument / Pause Air Strings |
-| `A`, `C`, `D`, `H` | Lessons, Calibrate, Stats, Help |
-| `Esc` | Close the open panel |
+| Mac, Apple chip | Opened on a MacBook Air (M4). |
+| Linux | Installed and opened, with a simulated camera. |
+| Windows | Not yet opened on a personal computer with a camera. |
+| Mac, Intel | Not yet opened on a real Intel Mac. |
+
+If you try one of the last two, [tell us how it went](https://github.com/venkatdanush18/unstruck/issues/new/choose).
+
+## What you can do
+
+<table>
+<tr>
+<td width="50%"><img src="docs/images/learn.jpg" alt="Learn: a list of basics and songs beside a guitar made of light"></td>
+<td width="50%"><img src="docs/images/solo.jpg" alt="Solo: the guitar, ready to play, with all instruments below"></td>
+</tr>
+<tr>
+<td><b>Learn.</b> In your first song every tap plays the right note. After that, songs wait for you, then slowly speed up, and show which finger comes next.</td>
+<td><b>Solo.</b> Open any instrument and play. Choose the key, the sound and the color of the light.</td>
+</tr>
+</table>
+
+- **Join the band.** Take the place of any player on stage, and the others play around you.
+- **Record.** Loop, add layers, sing along with noise removal, and download a WAV or a video.
+- **Play live.** Set lists, a second screen for the audience, foot pedal keys and MIDI out.
+- **Fit my hands.** In about 20 seconds Unstruck learns how far your fingers move, so gentle taps count.
 
 ## Instruments
 
-| Instrument | Move | Sounds |
-| --- | --- | --- |
-| **Guitar** | Strum / Fingerpick | Clean, Crunch, Lead |
-| **Synth** | Pinch / 10-Finger Tap | Lead, Pad, Pluck |
-| **Metal** | Strum (power chords) / Palm-mute | Rhythm, Solo |
-| **Piano** | 10-Finger Tap | Grand, Electric, Organ |
-| **Bass** | Fingerstyle / Slap / Strum | Finger, Drive, Sub |
-| **Drums** | Fist / 5-Finger Rolls / Rim / Choke | Studio, Electro |
+| | How you play it |
+| --- | --- |
+| **Guitar, Metal guitar** | Left hand picks the chord. Pluck with single fingers, or sweep to strum. |
+| **Bass** | Each finger has its own string. |
+| **Piano** | Tap the keys with all ten fingers. |
+| **Synth** | Pinch and hold a key, then slide, or tap. |
+| **Drums** | Each finger has its own drum, or strike with the whole hand. |
+| **Tabla, Dholak** | Real strokes by finger: Ge, Ke, Na, Tin, Te. |
+| **Sitar** | Pluck, and slide to bend the note, over a soft tanpura. |
+| **Harmonium** | Hold a key with a finger or a pinch. |
+| **Air Strings** | Draw your own strings in the air and sweep them. |
 
-**Easy play** (in Sound, on by default) splits the guitar neck into chords of the chosen key and snaps keys to the scale. Muted strings in Easy Play chords show a crisp `×` at the nut. Turn Easy play off to fret single strings with live pitch bend and reach every key.
+## Your first minute
 
-## Extra Hand Gestures
+1. Sit so your hands and shoulders are in the picture, with light on your hands and not behind you.
+2. Open **Learn** and click **Play your first song**.
+3. Press `C` at any time to fit Unstruck to your hands again.
 
-Off by default so nothing triggers by accident (turn on under **More → Advanced**):
-- **Guitar / Metal:** fist mutes (palm-mute near the bridge works anytime).
-- **Bass:** pinch a string to pluck it.
-- **Piano:** whole-hand tap plays a triad chord.
-- **Synth:** raise hand while holding a note for filter brightness.
-- **Entry poses** from Air Strings (hold `Shift` inside an instrument): 1–4 fingers for Guitar/Synth/Metal/Piano, thumbs up for Bass, fist for Drums. Two thumbs up (0.8 s) locks; two raised open palms (0.7 s) returns to Air Strings.
-- **Air Strings:** clap once to pause, twice to clear; open palm + pinch moves a string; hold pinch 1 s and drag to bin to delete.
+All keys, gestures and settings are in the [guide](docs/GUIDE.md).
 
-## Development & Checks
+## Privacy
+
+Camera, hand tracking and sound run on your computer. The microphone is used only while you record, or for claps if you turn the extra gestures on. There is no tracking and there are no ads. Online accounts are optional and store only what you choose to save. More in [SECURITY.md](SECURITY.md).
+
+## For developers
+
+The app is plain JavaScript modules, with no framework, no build step and no runtime dependencies. [three.js](https://threejs.org) draws, [MediaPipe](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker) follows the hands, and Web Audio makes the sound. All of it is in the repository, so it works offline.
 
 ```sh
-npm run check     # Syntax check across every JS/MJS file
-npm test          # 50+ unit tests (hands, harmony, geometry, audio/launch/server/setups)
-npm run measure   # Verifies every hologram stays within 60% blue / 40% white ±5%
+git clone https://github.com/venkatdanush18/unstruck.git
+cd unstruck
+npm start        # http://localhost:4173, needs Node.js 18 or newer
+npm run check    # syntax of every file
+npm test         # unit tests
 ```
 
-See [DESIGN.md](DESIGN.md), [TESTING.md](TESTING.md), [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), and [CHANGELOG.md](CHANGELOG.md).
+| Folder | What is in it |
+| --- | --- |
+| [`src/`](src) | Tracking, playing, sound, songs, the band |
+| [`installers/`](installers) | The desktop app and its downloads |
+| [`vendor/`](vendor) | Libraries, hand tracking models, fonts and players, with their licenses |
+| [`public/samples/`](public/samples) | Recorded sounds and their credits |
+| [`tests/`](tests) | Unit tests |
 
-## Credits & Privacy
+[CONTRIBUTING.md](CONTRIBUTING.md) explains how to help, how the desktop app is built and how a release is made. [DESIGN.md](DESIGN.md) has the design rules, and [TESTING.md](TESTING.md) the checks with a real camera.
 
-- All 31 local CC0 audio samples are sourced from Freesound — see [public/samples/CREDITS.md](public/samples/CREDITS.md).
-- Vendored libraries and licenses (`three.js`, `MediaPipe`, `Urbanist`, WebXR hand mesh) live in [vendor/](vendor/).
-- Camera video, hand tracking, and audio run **100% locally in your browser**. Nothing is uploaded anywhere.
+## Credits and license
 
-## License
+Made by **Venkat's Tech**. Sounds: [public/samples/CREDITS.md](public/samples/CREDITS.md). Libraries and models: [vendor/](vendor).
 
-Unstruck uses the custom **Venkat's Tech Open Source License v1.0** in [LICENSE](LICENSE). It grants broad permission to use, modify, and redistribute the software while preserving the copyright notice and trademark restrictions. This is a custom license and has not been reviewed or approved by the Open Source Initiative.
+Unstruck has its own license, the [Venkat's Tech Open Source License 1.0](LICENSE). You may use, change and share it if you keep the copyright notice. The names and marks are not included. It has not been reviewed by the Open Source Initiative.
