@@ -73,10 +73,10 @@ Every release also has a `SHA256SUMS.txt`, so you can check your download.
 | --- | --- |
 | Mac, Apple chip | Opened on a MacBook Air (M4). |
 | Linux | Installed and opened, with a simulated camera. |
-| Windows | Not yet opened on a personal computer with a camera. |
+| Windows | Installed and opened on a test machine without a camera. Not yet tried on a personal computer. |
 | Mac, Intel | Not yet opened on a real Intel Mac. |
 
-If you try one of the last two, [tell us how it went](https://github.com/venkatdanush18/unstruck/issues/new/choose).
+If you use one of these, [tell us how it went](https://github.com/venkatdanush18/unstruck/issues/new/choose).
 
 ## What you can do
 
