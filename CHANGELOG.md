@@ -11,6 +11,11 @@ All notable changes to Unstruck are documented in this file.
 - **How**, beside the song and beside the sounds, opens the page about the instrument in front of you. The guide starts with "Your first song".
 - A note when a hand is too far away or partly outside the picture, and **Hand to sound** under Stats.
 
+### Added: apps to download
+- **Unstruck as an app** for Mac, Windows and Linux, with nothing else to install. See the [download page](https://venkatdanush18.github.io/unstruck/download.html).
+- **Bring Work Over from Browser** in the Mac app copies recordings, stars, the set list and setups from the old browser copy.
+- A [guide](docs/GUIDE.md) with every key and setting, and new project pages.
+
 ### Added: Indian instruments
 - **Four Indian instruments:** Dholak, Tabla, Sitar and Harmonium, each with its own hologram, sound, touch lights and guide topic. Keys `7` to `9` open the first three.
 - **Hand drums by finger:** Ge and Ke on the left hand, Na, Tin and Te on the right. Ge and Na together are read as Dha. The small drum tunes itself to the key.
