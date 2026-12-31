@@ -25,4 +25,4 @@ The local server for developers answers only your own computer (`127.0.0.1`) and
 
 ## Report a weakness
 
-Please do not open a public issue. Use [Report a vulnerability](https://github.com/venkatdanush18/unstruck/security/advisories/new) and say how to repeat it and what an attacker could do. Only the newest version gets fixes.
+Please do not write the details in public. Open an [issue](https://github.com/venkatdanush18/unstruck/issues/new/choose) that says only that you found a weakness, and we will arrange a private way to send the rest. Only the newest version gets fixes.

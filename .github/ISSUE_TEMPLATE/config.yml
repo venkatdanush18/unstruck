@@ -3,6 +3,3 @@ contact_links:
   - name: How to play
     url: https://github.com/venkatdanush18/unstruck/blob/main/docs/GUIDE.md
     about: Every move, key and setting.
-  - name: Report a security weakness
-    url: https://github.com/venkatdanush18/unstruck/security/advisories/new
-    about: Please tell us privately.

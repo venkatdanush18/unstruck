@@ -124,7 +124,7 @@ Camera, hand tracking and sound run on your computer. The microphone is used onl
 
 ## For developers
 
-The app is plain JavaScript modules, with no framework, no build step and no runtime dependencies. [three.js](https://threejs.org) draws, [MediaPipe](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker) follows the hands, and Web Audio makes the sound. All of it is in the repository, so it works offline.
+The app is plain JavaScript modules, with no framework, no build step and no runtime dependencies. [three.js](https://threejs.org) draws, [MediaPipe](https://developers.google.com/edge/mediapipe/solutions/vision/hand_landmarker) follows the hands, and Web Audio makes the sound. All of it is in the repository, so it works offline.
 
 ```sh
 git clone https://github.com/venkatdanush18/unstruck.git
