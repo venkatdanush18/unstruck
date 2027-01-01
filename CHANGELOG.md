@@ -25,6 +25,7 @@ All notable changes to Unstruck are documented in this file.
 - Downloaded MP4 films are ordinary MP4 files that say how long they are, so more apps and players accept them.
 
 ### Fixed
+- The color buttons keep their colors when a browser or an extension such as Dark Reader darkens pages. Unstruck also tells them that it is dark already.
 - Hand tracking gets ready on the start screen too. Before, its first picture could freeze the screen for seconds while somebody had just started to play.
 - Players no longer turn with a small jump on every second beat.
 - Opening the first instrument no longer makes the picture stand still. Its graphics are made on the start screen, after hand tracking is ready, because both use the same graphics chip.

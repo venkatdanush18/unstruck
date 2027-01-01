@@ -2,7 +2,7 @@
    holograms and Air Strings stand out. Red means recording and amber means a problem. */
 :root,
 [data-look="dark"] {
-  color-scheme: dark;
+  color-scheme: only dark;
   /* Mona Sans ships with the app, so Unstruck looks the same on every computer. */
   --font: "Mona Sans", -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", "Urbanist", system-ui, sans-serif;
   --radius: 1.6rem;
