@@ -92,12 +92,12 @@ body:not(.has-extras) .extra-only { display: none; }
 .voice-list, .bar-tools { position: relative; display: flex; align-items: center; gap: .2rem; padding: .8rem; border-radius: 3.2rem; pointer-events: auto; }
 .voice-chip, .tool-button { position: relative; height: 6.8rem; border: 0; border-radius: 2.4rem; background: none; color: var(--text); transition: background .15s, color .15s, scale .12s; }
 :is(.voice-chip, .tool-button, .start-button, .primary-button, .ghost-button, .guitar-tone-chip):active:not(:disabled) { scale: .95; }
-.voice-chip { width: 7.1rem; padding: 0; display: grid; justify-items: center; align-content: center; gap: .2rem; }
+.voice-chip { width: 6.6rem; padding: 0; display: grid; justify-items: center; align-content: center; gap: .2rem; }
 .voice-chip strong { font-size: 1.22rem; font-weight: 500; line-height: 1.2; white-space: nowrap; }
 .voice-chip small { font-size: 1.1rem; line-height: 1.1; white-space: nowrap; }
 :is(.voice-chip, .tool-button, .start-button):hover:not(:disabled), .is-hovered { background: var(--hover); color: var(--text); }
 .voice-chip.is-selected, .guitar-tone-chip.is-selected, .start-button.is-shown { background: var(--selected); box-shadow: 0 .4rem 1.4rem rgb(0 0 0 / .25); color: var(--on-selected); }
-.tool-button { display: flex; align-items: center; justify-content: center; gap: .9rem; min-width: 6.4rem; padding: 0 1.2rem; font-size: 1.5rem; font-weight: 500; white-space: nowrap; }
+.tool-button { display: flex; align-items: center; justify-content: center; gap: .9rem; min-width: 6.4rem; padding: 0 .9rem; font-size: 1.5rem; font-weight: 500; white-space: nowrap; }
 .tool-button strong { font-weight: inherit; }
 .tool-button[aria-expanded="true"] { background: var(--hover); color: var(--text); }
 /* Loop appears once there is something to loop. */
@@ -242,16 +242,20 @@ body:has(.calibration-panel.is-open) .gesture-hint { display: none; }
 .band-stage { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .9s; }
 .band-stage.is-ready { opacity: 1; }
 .launch-screen:not([data-mode="band"]) :is(.band-stage, .band-tags, .band-only) { display: none; }
-.launch-screen[data-mode="band"] :is(.launch-hologram, .learn-only, .stage-only:not(.band-too), .instrument-launch-grid, .launch-colors) { display: none; }
+.launch-screen[data-mode="band"] :is(.launch-hologram, .learn-only, .stage-only, .instrument-launch-grid, .launch-colors) { display: none; }
 .launch-screen[data-mode="band"] { grid-template-rows: 6.4rem minmax(0, 1fr); }
 .launch-screen[data-mode="band"] .launch-window { background: radial-gradient(90rem 40rem at 62% 30%, #150c2e, #050409 75%); }
 .launch-screen[data-mode="band"] .launch-copy { inset: 3.4rem 0 2.6rem; display: flex; flex-direction: column; align-items: center; gap: .8rem; width: auto; translate: none; text-align: center; pointer-events: none; }
 .launch-screen[data-mode="band"] .launch-copy button { pointer-events: auto; }
 .launch-screen[data-mode="band"] .launch-copy h1 { font-size: 6.4rem; }
-.launch-screen[data-mode="band"] .launch-copy .band-too { max-width: none; margin: 0; font-size: 1.8rem; }
+.launch-screen[data-mode="band"] #launch-how { max-width: none; margin: 0; font-size: 1.8rem; }
 .launch-copy .band-song { order: 1; margin: auto 0 .6rem; color: rgb(255 255 255 / .74); font-size: 1.5rem; }
 .band-song strong { margin-right: .8rem; color: #fff; font-weight: 600; }
+.launch-copy .band-picker { order: 0; position: relative; margin-top: .4rem; background: rgb(10 8 18 / .55); }
 .launch-copy .band-only.launch-actions { order: 2; }
+.band-tags { transition: opacity .25s; }
+.band-tags.is-changing { opacity: 0; }
+.band-tag[hidden] { display: none; }
 .launch-screen[data-mode="band"] .launch-copy > small { order: 3; max-width: none; margin: .4rem 0 0; }
 .band-tags { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .band-tag { position: absolute; left: 0; top: 0; min-height: 3.4rem; padding: 0 1.4rem; border: 0; border-radius: 1.7rem; background: rgb(10 8 18 / .62); color: rgb(255 255 255 / .8); font-size: 1.35rem; font-weight: 550; white-space: nowrap; pointer-events: auto; transition: background .2s, color .2s, scale .45s var(--spring-lively), opacity .2s; }
@@ -263,7 +267,7 @@ body:has(.calibration-panel.is-open) .gesture-hint { display: none; }
 /* Playing in the band: the stage is the picture, and the camera shows the player small in a corner. */
 .is-band .playfield .band-stage { inset: auto; left: var(--cam-x, 0); top: var(--cam-y, 0); width: var(--cam-w, 100%); height: var(--cam-h, 100%); border-radius: var(--picture-radius); opacity: .68; }
 .is-band .playfield::before { content: ""; position: absolute; left: var(--cam-x, 0); top: var(--cam-y, 0); width: var(--cam-w, 100%); height: var(--cam-h, 100%); border-radius: var(--picture-radius); background: #050409; }
-.is-band .camera, .is-band.is-instrument-mode .camera { z-index: 4; left: calc(var(--cam-x, 0px) + 2rem); top: calc(var(--cam-y, 0px) + var(--cam-h, 0px) * .85 - 2rem); width: calc(var(--cam-w, 0px) * .15); height: calc(var(--cam-h, 0px) * .15); border-radius: 1.6rem; box-shadow: 0 0 0 .15rem rgb(255 255 255 / .22), 0 1rem 3rem rgb(0 0 0 / .5); filter: grayscale(1); }
+body:is(.is-band, .is-instrument-mode, .is-air-strings-mode):not(.has-big-camera) .camera { z-index: 4; left: calc(var(--cam-x, 0px) + 2rem); top: calc(var(--cam-y, 0px) + var(--cam-h, 0px) * .84 - 2rem); width: calc(var(--cam-w, 0px) * .16); height: calc(var(--cam-h, 0px) * .16); border-radius: 1.6rem; box-shadow: 0 0 0 .15rem rgb(255 255 255 / .22), 0 1rem 3rem rgb(0 0 0 / .5); filter: grayscale(1); }
 .is-band #learn-wait { display: none; }
 .is-band .guitar-hologram.is-visible { opacity: .92; }
 
@@ -322,6 +326,46 @@ body:has(.calibration-panel.is-open) .gesture-hint { display: none; }
 .result-card .tip { max-width: 38rem; font-size: 1.8rem; line-height: 1.35; }
 .result-actions { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; width: 100%; margin-top: 1rem; }
 .result-actions .primary-button { grid-column: 1 / -1; }
+/* Daily practice */
+.is-daily :is(.guitar-hologram, .control-deck, .learn-bar, .set-pill, .readout, .session-state) { display: none; }
+.daily[hidden] { display: none; }
+.daily { position: absolute; z-index: 6; left: 50%; bottom: 2.4rem; display: grid; justify-items: center; gap: .6rem; width: 62rem; padding: 1.6rem 2.4rem; border-radius: var(--radius-panel); background: var(--glass-solid); box-shadow: var(--glass-shadow); text-align: center; translate: -50% 0; }
+.daily.is-result { bottom: auto; top: 50%; gap: 1rem; padding: 3.2rem; translate: -50% -50%; }
+.daily-step { color: var(--text-soft); font-size: 1.4rem; }
+.daily h2 { font-size: 2.8rem; font-weight: 650; font-stretch: 112%; letter-spacing: -.02em; line-height: 1.15; }
+.daily-says { color: var(--text-soft); font-size: 1.7rem; }
+/* Small while it runs: the player has to see their own hands above it. */
+.daily:not(.is-result) { grid-template: "step stop" auto "title stop" auto "says stop" auto "hands hands" auto / 1fr auto; justify-items: start; text-align: left; gap: .2rem 2rem; }
+.daily:not(.is-result) :is(.daily-says, .daily-step) { grid-column: 1; }
+.daily:not(.is-result) h2 { font-size: 2.2rem; }
+.daily:not(.is-result) .daily-actions { grid-area: stop; align-self: center; }
+.daily:not(.is-result) .daily-hands { grid-area: hands; justify-self: center; --size: .5; height: 5.4rem; }
+.daily-hands { display: flex; align-items: end; gap: 1rem; height: 12rem; margin: .6rem 0; }
+.daily-hands span { position: relative; width: 3.6rem; height: calc(var(--tall) * 9.4rem * var(--size, 1)); border-radius: 1.8rem; background: var(--hover); transition: opacity .2s; }
+.daily-hands span:nth-child(6) { margin-left: 3.6rem; }
+.daily-hands span.is-out { opacity: .3; }
+.daily-hands i { position: absolute; inset: auto 0 0; height: calc(var(--share, 0) * 100%); min-height: 0; border-radius: inherit; background: var(--off); transition: height .3s; }
+.daily-hands .is-now { outline: .3rem solid var(--text); outline-offset: .2rem; }
+.daily-hands .is-hit { animation: daily-hit .35s ease-out; }
+.daily-hands .is-wrong { animation: daily-wrong .3s ease-out; }
+.daily-hands b { position: absolute; inset: auto 50% calc(100% + .5rem) auto; translate: 50% 0; color: var(--text-soft); font-size: 1.4rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.daily.is-result .daily-hands { height: 14rem; }
+.daily:not(.is-result) b { display: none; }
+.daily.is-result .daily-hands span { height: 10rem; }
+.daily.is-result .has-before::after { content: ""; position: absolute; inset: auto -.3rem calc(var(--before) * 100%); height: .2rem; background: var(--text-soft); }
+.daily .is-best i { background: var(--selected); }
+.daily .is-best b { color: var(--text); }
+.daily-actions { display: flex; gap: .8rem; }
+.daily-actions button { min-width: 14rem; }
+@keyframes daily-hit { from { background: #fff; scale: 1.12; } }
+@keyframes daily-wrong { 30% { translate: -.4rem 0; } 70% { translate: .4rem 0; } }
+.start-button.daily-row { display: grid; align-content: center; justify-items: start; gap: .1rem; width: 100%; min-width: 0; height: 5.6rem; padding: 0 1.4rem; border-radius: 1.9rem; background: rgb(255 255 255 / .1); color: #fff; font-size: 1.6rem; font-weight: 500; text-align: left; }
+.launch-copy .daily-row small { color: rgb(255 255 255 / .6); font-size: 1.25rem; font-weight: 400; }
+.launch-path .daily-heading { padding-top: 1rem; }
+.launch-path h3 { padding: .9rem 1.4rem .3rem; color: rgb(255 255 255 / .45); font-size: 1.2rem; font-weight: 500; text-align: left; }
+.launch-path h3:first-child { padding-top: 0; }
+#launch-songs { max-height: 21rem; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / .3) transparent; }
+
 /* Fills up while the next step is coming by itself. */
 .result-actions .primary-button { background: linear-gradient(90deg, var(--selected) calc(var(--filled, 1) * 100%), color-mix(in srgb, var(--selected) 62%, black) 0); }
 .result-actions .ghost-button[hidden] + .songs { grid-column: 1 / -1; }
@@ -337,7 +381,7 @@ body:has(.calibration-panel.is-open) .gesture-hint { display: none; }
 .is-off .bar { opacity: .35; }
 .is-off .bar > * { pointer-events: none; }
 .finale .result-actions { grid-template-columns: 1fr 1fr; }
-.confetti { position: fixed; z-index: 11; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.confetti { position: fixed; z-index: 4; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .voice-button { min-width: 5.6rem; margin-left: -.6rem; padding: 0; }
 .voice-button .icon { opacity: .4; }
 .voice-button[aria-pressed="true"] .icon { opacity: 1; }
@@ -367,6 +411,33 @@ body:has(.calibration-panel.is-open) .gesture-hint { display: none; }
 .recording-words small { color: rgb(255 255 255 / .7); font-size: 1.3rem; }
 .recording-row .ghost-button { background: rgb(255 255 255 / .14); color: #fff; }
 .recording-row .is-sure { background: var(--record); }
+.film-button { min-width: 5.6rem; margin-left: -.6rem; padding: 0; }
+.film-button[aria-pressed="true"] { background: var(--record); color: #fff; }
+.mode-picker .has-new::after { content: ""; display: inline-block; width: .8rem; height: .8rem; margin-left: .7rem; border-radius: 50%; background: currentColor; vertical-align: middle; }
+/* Short video */
+.finale .clip { grid-column: 1 / -1; }
+.clip-maker { width: min(104rem, 94vw); max-height: 94vh; padding: 2.4rem; border: 0; border-radius: var(--radius-panel); background: #111113; color: #fff; }
+.clip-maker[open] { display: grid; grid-template-columns: minmax(0, 1fr) 44rem; gap: 3rem; align-items: center; }
+.clip-maker::backdrop { background: rgb(0 0 0 / .7); }
+.clip-maker #clip-picture { justify-self: center; max-width: 100%; max-height: min(72rem, 84vh); border-radius: 2rem; background: #000; }
+.clip-side { display: grid; gap: 1.6rem; }
+.clip-choice { display: flex; gap: .4rem; padding: .4rem; border-radius: 2.4rem; background: rgb(255 255 255 / .1); }
+.clip-choice button { flex: 1; min-height: 4.4rem; padding: .6rem 1rem; border: 0; border-radius: 2rem; background: none; color: #fff; font-size: 1.5rem; }
+.clip-choice button[aria-pressed="true"] { background: #fff; color: #111113; }
+.clip-choice :is(strong, small) { display: block; }
+.clip-choice small { font-size: 1.3rem; opacity: .75; }
+.clip-strip { position: relative; height: 6rem; }
+.clip-strip canvas { width: 100%; height: 100%; }
+.clip-strip input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; appearance: none; background: none; cursor: grab; }
+.clip-strip input::-webkit-slider-thumb { appearance: none; width: calc(44rem * var(--share, 1)); min-width: 1.6rem; height: 6rem; border: .2rem solid #fff; border-radius: 1.2rem; background: rgb(255 255 255 / .1); }
+.clip-range { margin: -.8rem 0 0; color: rgb(255 255 255 / .75); font-size: 1.4rem; font-variant-numeric: tabular-nums; }
+.clip-title-field { display: grid; gap: .6rem; font-size: 1.4rem; }
+.clip-title-field input { height: 4.4rem; padding: 0 1.4rem; border: 0; border-radius: 1.4rem; background: rgb(255 255 255 / .12); color: #fff; font-size: 1.7rem; }
+.clip-maker .result-actions { grid-template-columns: 1fr 1.6fr; margin: 0; }
+.clip-maker .result-actions .primary-button { grid-column: auto; }
+.clip-maker .ghost-button { background: rgb(255 255 255 / .14); color: #fff; }
+.clip-maker :disabled { opacity: .55; }
+.clip-note { min-height: 6rem; margin: 0; color: rgb(255 255 255 / .75); font-size: 1.4rem; line-height: 1.45; }
 .film-viewer { width: min(110rem, 92vw); padding: 2rem; border: 0; border-radius: var(--radius-panel); background: #111113; color: #fff; }
 .film-viewer::backdrop { background: rgb(0 0 0 / .7); }
 .film-viewer strong { font-size: 1.8rem; }
@@ -396,6 +467,108 @@ body:has(.calibration-panel.is-open) .gesture-hint { display: none; }
 .guide-inner dd { color: var(--text-soft); }
 .guide-inner details { padding-top: 1.4rem; border-top: 1px solid var(--line); }
 .guide-inner details > :not(summary) { margin-top: 1.2rem; }
+
+/* The clean playing screen (src/clean-screen.js): instrument, hands and a small camera picture. The buttons slide away while somebody plays. */
+.camera { transition: opacity .8s, translate .5s cubic-bezier(.2, .8, .2, 1); }
+body:is(.is-instrument-mode, .is-air-strings-mode, .is-band):not(.has-big-camera, .is-quiet) .camera { translate: 0 -9.4rem; }
+.is-quiet .bar { translate: 0 14rem; opacity: 0; visibility: hidden; transition: translate .4s ease-in, opacity .3s, visibility .4s; }
+.is-quiet :is(.topbar-left, .topbar-right, .readout) { opacity: 0; visibility: hidden; }
+:is(.topbar-left, .topbar-right) { transition: opacity .3s, visibility .3s; }
+.is-quiet .app { cursor: none; }
+.is-recording .camera { outline: .3rem solid var(--record); outline-offset: .3rem; }
+.hand-dot { position: absolute; z-index: 5; right: calc(100% - var(--cam-x, 0px) - var(--cam-w, 100%) + 2.4rem); top: calc(var(--cam-y, 0px) + 2.4rem); display: grid; place-items: center; width: 6rem; height: 6rem; padding: 0; border: 0; border-radius: 50%; background: none; opacity: 0; visibility: hidden; transition: opacity .3s, visibility .3s; }
+.is-quiet .hand-dot { opacity: 1; visibility: visible; }
+.hand-dot i { width: 3.4rem; height: 3.4rem; border: .25rem solid rgb(255 255 255 / .55); border-radius: 50%; }
+.hand-dot i::after { content: ""; display: block; width: 1.4rem; height: .2rem; margin: 1rem auto; background: #fff; box-shadow: 0 -.45rem #fff, 0 .45rem #fff; opacity: .8; }
+.hand-dot.is-held i { border-color: #fff; }
+
+/* Buttons that a finger can hold: they fill up from the left, and a ring around the fingertip closes. */
+.is-held:not(.hand-dot) { position: relative; }
+.is-held:not(.hand-dot)::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(90deg, rgb(150 150 160 / .5) calc(var(--hold, 0) * 100%), transparent 0); pointer-events: none; }
+.hand-ring { position: fixed; z-index: 12; left: -2.6rem; top: -2.6rem; width: 5.2rem; height: 5.2rem; border-radius: 50%; background: conic-gradient(#fff calc(var(--hold, 0) * 1turn), rgb(255 255 255 / .28) 0); mask: radial-gradient(circle, #000 14%, transparent 16% 60%, #000 62%); opacity: 0; pointer-events: none; }
+.hand-ring.is-visible { opacity: 1; }
+.hand-menu { position: absolute; z-index: 6; left: 50%; top: calc(var(--cam-y, 0px) + var(--cam-h, 100%) * .42); display: grid; justify-items: center; gap: 2.4rem; padding: 2.8rem 2.4rem 2.4rem; border-radius: var(--radius-panel); translate: -50% -50%; animation: arrive .22s ease-out; background: var(--glass-panel); }
+/* The menu has its own row of instruments, so the one below steps back. */
+.app:has(.hand-menu:not([hidden])) .control-deck { opacity: 0; pointer-events: none; }
+.hand-menu h2 { font-size: 2rem; font-weight: 600; }
+.hand-row { display: flex; align-items: center; gap: .2rem; margin-top: 1.6rem; }
+.hand-row .voice-chip { width: 8.2rem; height: 9rem; }
+.hand-row .picture { width: 5rem; height: 5rem; }
+.hand-actions { display: flex; gap: 1.2rem; }
+.hand-actions button { width: auto; min-width: 16rem; min-height: 6.4rem; border-radius: 3.2rem; font-size: 1.7rem; font-weight: 600; }
+
+/* One row of pictures, Western and Indian */
+.picture { width: 4.4rem; height: 4.4rem; object-fit: contain; }
+.voice-chip > .icon { width: 4.4rem; height: 4.4rem; padding: .8rem; }
+.instrument-launch-grid :is(.picture, .icon) { width: 5.6rem; height: 5.6rem; }
+.instrument-launch-grid .icon { padding: 1rem; }
+:is(.is-selected, .is-shown) > .picture { filter: invert(1) contrast(1.1); }
+.row-name { position: relative; align-self: stretch; width: 1.8rem; pointer-events: none; }
+.row-name.is-first { width: 0; }
+.row-name:not(.is-first)::before { content: ""; position: absolute; left: .8rem; top: 14%; bottom: 14%; width: 1px; background: var(--line-strong); }
+.row-name b { position: absolute; left: 1.4rem; bottom: calc(100% + 1.4rem); color: rgb(255 255 255 / .75); font-size: 1.35rem; font-weight: 550; }
+.hand-row .row-name b { bottom: calc(100% - .2rem); }
+.launch-screen[data-mode="learn"] .row-name b { display: none; }
+
+/* Start screen: one big button, the rest small below it */
+.launch-screen[data-mode="stage"] .mode-picker { visibility: hidden; }
+.launch-screen[data-mode="stage"] .launch-copy { gap: 2.4rem; top: 44%; }
+.launch-screen[data-mode="stage"] .launch-actions .play-button { height: 8rem; padding: 0 5.6rem; border-radius: 4rem; font-size: 2.8rem; font-weight: 650; }
+.launch-screen[data-mode="stage"] .launch-copy { width: 60rem; }
+.launch-more { display: flex; gap: 1rem; }
+.launch-screen:not([data-mode="stage"]) .launch-more { display: none; }
+.launch-more .ghost-button { display: block; width: auto; height: auto; min-height: 4.4rem; padding: 0 2rem; border-radius: 2.2rem; background: rgb(255 255 255 / .12); color: #fff; font-size: 1.6rem; font-weight: 500; }
+
+/* First start (src/setup.js) */
+.setup-screen { --good: #34D17B; position: fixed; z-index: 9; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr) 42rem; gap: 4.4rem; padding: 4rem 5rem 4rem 4rem; background: var(--backdrop); outline: none; }
+/* The whole camera picture, uncut, so nobody holds a hand where the camera cannot see it. */
+.setup-picture { position: relative; align-self: center; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 3.6rem; background: var(--stage); box-shadow: var(--window-edge); }
+.setup-picture video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); filter: grayscale(1); }
+.setup-picture canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.setup-side { display: flex; flex-direction: column; gap: 2.4rem; min-height: 0; }
+.setup-side h1 { font-size: 4rem; font-weight: 700; font-stretch: 112%; letter-spacing: -.035em; line-height: 1.05; }
+.setup-steps { display: grid; gap: 1.6rem; margin: 0; padding: 0; list-style: none; }
+.setup-steps li { display: grid; grid-template-columns: 4.4rem 1fr; gap: 1.6rem; counter-increment: setup; transition: opacity .3s; }
+.setup-steps i { display: grid; place-items: center; width: 4.4rem; height: 4.4rem; border: .2rem solid var(--line-strong); border-radius: 50%; font: 600 1.8rem/1 var(--font); }
+.setup-steps i::before { content: counter(setup); }
+.setup-steps h2 { font-size: 2.2rem; font-weight: 600; line-height: 4.4rem; }
+.setup-steps p { font-size: 1.7rem; line-height: 1.4; }
+.setup-steps p:empty, .setup-buttons:empty { display: none; }
+.setup-steps [data-how="wait"] { opacity: .5; }
+.setup-steps [data-how="now"] i { border-color: #fff; }
+.setup-steps :is([data-how="good"], [data-how="fair"]) i { border-color: var(--good); background: var(--good); color: #06210F; }
+.setup-steps :is([data-how="good"], [data-how="fair"]) i::before { content: "✓"; }
+.setup-steps :is([data-how="good"], [data-how="fair"]):not(:has(button)) h2 { line-height: 2.4rem; }
+.setup-steps :is([data-how="good"], [data-how="fair"]) p { color: var(--text-soft); font-size: 1.5rem; }
+.setup-steps [data-how="bad"] i { border-color: var(--warning); background: var(--warning); color: #211303; }
+.setup-steps [data-how="bad"] i::before { content: "!"; }
+.setup-steps [data-how="bad"] p { color: var(--warning); }
+.setup-buttons { display: flex; gap: 1rem; margin-top: 1.4rem; }
+.setup-buttons button { width: auto; min-height: 5.2rem; padding: 0 2.4rem; border-radius: 2.6rem; font-size: 1.6rem; }
+.setup-slot { min-height: 0; overflow-y: auto; }
+.setup-slot .side-card { width: 100%; margin: 0; padding: 0; background: none; box-shadow: none; backdrop-filter: none; overflow: visible; }
+.setup-slot :is(.side-top, #calibration-default) { display: none; }
+/* While the hands are fitted, the steps shrink to one line and leave the room to the fitting. */
+.is-fitting .setup-steps { grid-template-columns: repeat(4, 1fr); gap: .6rem; }
+.is-fitting .setup-steps li { grid-template-columns: 1fr; justify-items: center; gap: .6rem; }
+.is-fitting .setup-steps p { display: none; }
+.is-fitting .setup-steps li h2 { font-size: 1.4rem; font-weight: 500; line-height: 1.3 !important; white-space: nowrap; }
+.setup-slot .side-card { gap: 1.8rem; }
+.setup-foot { display: flex; justify-content: space-between; gap: 1rem; margin-top: auto; }
+.setup-foot .ghost-button { min-height: 4.8rem; padding: 0 2rem; border-radius: 2.4rem; }
+
+/* Problems: what is wrong in amber, what to do beside it in white */
+.alert { color: var(--text); font-weight: 500; }
+.alert strong { color: var(--warning); font-weight: 650; }
+
+/* After a song: the same two buttons every time */
+.result-choice :is(.again, .next) { grid-column: auto; display: grid; align-content: center; justify-items: center; width: 100%; min-width: 0; min-height: 7.6rem; padding: .8rem 1.4rem; border: 0; border-radius: 3rem; font-size: 1.7rem; }
+.result-choice :is(.again, .next)[hidden] { display: none; }
+.result-choice :is(.again, .next):has(~ .next[hidden]), .result-choice .again[hidden] + .next { grid-column: 1 / -1; }
+.result-choice :is(.again, .next) strong { font-weight: 650; }
+.result-choice :is(.again, .next) small { max-width: 100%; overflow: hidden; color: inherit; font-size: 1.35rem; font-weight: 500; opacity: .72; text-overflow: ellipsis; white-space: nowrap; }
+.result-choice small:empty { display: none; }
+.result-choice .songs { grid-column: 1 / -1; justify-self: center; background: none; color: var(--text-soft); }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; } }
 @media (max-width: 1000px) { html, body { overflow: auto; } }

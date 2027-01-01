@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createPractice, hardPart, tipFor } from "../src/practice.js";
+import { createPractice, hardPart, nextStep, tipFor } from "../src/practice.js";
 import { partFor, pathFor, readTune } from "../src/songs.js";
 import { scaleModes } from "../src/state.js";
 
@@ -105,4 +105,15 @@ test("just tap: every tap plays what comes next, chords and drums on one beat to
   assert.equal(band.play(null, 10.5), null);
   assert.deepEqual(band.around(10.7).map(({ id }) => id), ["snare"]);
   assert.equal(band.play(null, 11.15).verdict, "late");
+});
+
+test("Play again always takes the next small step", () => {
+  const range = { from: 0, to: 8 };
+  assert.equal(nextStep({ mode: "tap", speed: 1, range: null, score: 1 }).begin.mode, "wait");
+  assert.deepEqual(nextStep({ mode: "wait", speed: 1, range: null, score: 1 }).begin, { mode: "time", speed: 0.75 });
+  assert.deepEqual(nextStep({ mode: "time", speed: 1, range: null, score: 0.5, hard: range }).begin, { range, speed: 0.75 });
+  assert.equal(nextStep({ mode: "time", speed: 0.75, range: null, score: 0.9 }).begin.speed, 1);
+  assert.ok(nextStep({ mode: "time", speed: 1, range: null, score: 0.9 }).done);
+  assert.ok(!nextStep({ mode: "time", speed: 1, range: null, score: 0.3 }).done);
+  assert.ok(nextStep({ mode: "time", speed: 1, range, score: 0.9 }).whole);
 });

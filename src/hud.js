@@ -3,6 +3,7 @@ import { context } from "./dom.js";
 import { rgba, shown } from "./colors.js";
 import { chordsInKey, chordZoneSpan, inScale, snapKey } from "./harmony.js";
 import { handDrums, sitarNotes, swara } from "./indian.js";
+import { drawMisses } from "./misses.js";
 import { easyNotes, strikes } from "./play.js";
 import { pitchNames, scaleModes, state } from "./state.js";
 import { palette } from "../theme.js";
@@ -163,10 +164,43 @@ function aimedDrums(targets) {
   return aimed;
 }
 
+// The drum itself fills with light as the finger comes down.
+function lightDrum({ point, radius, height }, near) {
+  context.beginPath();
+  context.ellipse(point.x, point.y, radius * 0.94, height * 0.94, 0, 0, Math.PI * 2);
+  context.fillStyle = rgba(shown.glow, 0.34 * near);
+  context.fill();
+  context.lineWidth = px(1.4 + near * 2.6);
+  context.strokeStyle = rgba(shown.white, near);
+  context.stroke();
+}
+
+// So does the string.
+function lightStrings(hologram) {
+  const segments = drawn.lights.some(({ near, string }) => string !== undefined && near > 0.12) ? hologram.getStringSegments() : [];
+  for (const { string, near } of drawn.lights) {
+    const line = segments[string];
+    if (!line || near <= 0.12) continue;
+    context.beginPath();
+    context.moveTo(line.start.x, line.start.y);
+    context.lineTo(line.end.x, line.end.y);
+    context.lineWidth = px(3 + near * 6);
+    context.strokeStyle = rgba(shown.glow, 0.45 * near);
+    context.stroke();
+    context.lineWidth = px(1 + near * 2);
+    context.strokeStyle = rgba(shown.white, near);
+    context.stroke();
+  }
+}
+
 function drawDrums(hologram) {
   const targets = hologram.getDrumTargets();
   // With finger playing, a finger that starts to move lights its own drum.
   const aimed = state.fingers ? new Set(state.fingerLights.filter(({ near }) => near > 0.35).map(({ id }) => id)) : aimedDrums(targets);
+  for (const target of targets) {
+    const near = state.fingers ? Math.max(0, ...state.fingerLights.filter(({ id }) => id === target.id).map((light) => light.near)) : aimed.has(target.id) ? 0.6 : 0;
+    if (near > 0.2) lightDrum(target, near);
+  }
   for (const { id, point, height } of targets) label(drumNames[id], point.x, point.y + height * (id === "kick" ? 0.62 : 0.55), { size: 12, lit: aimed.has(id) });
 }
 
@@ -248,6 +282,7 @@ function touchKeys(hologram) {
 function drawFingers(hologram, voice) {
   if (keyVoices.has(voice)) return touchKeys(hologram);
   if (!state.fingers) return;
+  if (!isDrum(voice)) lightStrings(hologram);
   for (const light of drawn.lights) {
     if (!light.to) continue;
     // Ten threads to the drums would be a net. A drum's thread shows once its finger moves.
@@ -310,5 +345,6 @@ export function drawHud(hologram, now) {
   drawFingers(hologram, voice);
   drawHands(voice);
   drawStrikes(now);
+  drawMisses(now);
   context.restore();
 }

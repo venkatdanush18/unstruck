@@ -175,6 +175,9 @@ export const state = {
   coach: null,
   // Set while a song is being learned: called with every note the player plays.
   onPlayed: null,
+  // Daily practice is open, and who gets the taps of single fingers meanwhile.
+  daily: false,
+  drill: null,
   anyTap: false,
   learning: false,
   // The chord zone a song asks for next, or null.
@@ -228,6 +231,8 @@ export const state = {
   exactPictures: false,
   // The panel that fits Unstruck to a hand is open.
   fitting: false,
+  // The hands are choosing a button (clean-screen.js), so they do not play.
+  pointing: false,
   // Milliseconds from the camera picture of a hit to its sound being sent out.
   reaction: null,
   lastTrackedAt: -Infinity,

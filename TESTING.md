@@ -6,7 +6,9 @@ Automated tests use simulated hands, so these need you. Do the first list once p
 
 1. Build the app: `bash desktop-app/build-app.sh`. Open `dist/Unstruck.app`. It opens and asks for the camera.
 2. Your earlier setups are still listed under **More → Advanced**. Export them once.
-3. Press **The three moves** on the start screen, then `C` to fit your hands. All three steps can be finished without help, and gentle taps with the ring and little finger sound afterwards. Note **Hand to sound** under Stats.
+3. First start: press **Play now**. Camera, Light and Sound turn green by themselves or after one answer, and **Fit my hands** can be finished without help. Then cover the camera, turn the lamp off, and open a video call in another app: each time the message names the right problem.
+3a. Playing screen: the buttons leave after a moment and come back with the mouse. Hold a finger on the ring at the top right: the menu opens, and a finger held on a button presses it. Play wildly for a minute near that corner: the menu never opens by accident.
+3b. Press **The three moves** on the start screen, then `C` to fit your hands. All three steps can be finished without help, and gentle taps with the ring and little finger sound afterwards. Note **Hand to sound** under Stats.
 4. Play each instrument for a minute with keys `1` to `6`:
    - Guitar, Metal, Bass: the neck follows your left hand, the lit label is the chord or note you hear, and one sweep gives one strum.
    - Piano: one finger gives one note. Drums: the drum under your hand lights its name, and sounds once per strike.
@@ -19,13 +21,16 @@ Automated tests use simulated hands, so these need you. Do the first list once p
 9. Strike a drum and listen for the delay. In **Stats**, look for Screen near 60 FPS and Tracking near 30 FPS. "Runs in" should say it has its own thread.
 10. Fast hands: play quick drum rolls, quick piano notes and quick strums. Compare in good light and in dim light. Most hits sound, and none sounds twice.
 10a. Finger playing: hold the hand still and move one finger at a time on Guitar, Bass and Drums. Only that finger's string or drum sounds, its thread of light goes to the right place, and strumming with the whole hand still works.
-11. Learn: play one song with **Waits for me** and one **In time**. The light lands where your hand has to be, and "early" and "late" feel fair.
+11. Learn: play one song with **Waits for me** and one **In time**. The light lands where your hand has to be, and "early" and "late" feel fair. After a miss, the dotted line points the right way. At the end, choose **Next song** by holding a finger on it.
 12. Record while you play and sing, with a fan or music in the room. Under Recordings the voice is clear, the noise is gone and the instruments are not doubled. Try it with headphones and with speakers. Download it and open the WAV.
 13. Press **Off**. The camera light goes out, everything is silent, then the applause comes. **Turn on again** brings the picture back.
 14. Stage: open the audience screen on a second display, film a minute, and step through a set list with the pedal.
-15. Band: take every place once. The players look like people, their hands touch their instruments, and they move on the beat. The flight is smooth, the band starts when your hands are up, the glowing hands follow yours, and hits stay as fast as in Solo. Stats: Screen near 60 FPS.
+14b. Daily practice: Learn, **Daily practice**. The ring sits on the finger that is asked for, each tap sounds at once, and a tap with another finger shakes its mark. Put your hands down: the time stands still. At the end the strong and weak fingers match what you felt. Do it again the next day: it says which finger improved.
+14a. Short video: play a song, press `V`, play for a minute, press `V` again. Playing feels the same while the camera button is red (Stats: Screen). Then Recordings, **Short video**, **Save video**, once Tall and once Wide. Picture and sound are together, the title is right. Open the file in QuickTime, then upload the tall one to Instagram as a draft.
+15. Band: take every place once. The players look like people, their hands touch their instruments, and they move on the beat. The flight is smooth, the band starts when your hands are up, the glowing hands follow yours, and hits stay as fast as in Play. Stats: Screen near 60 FPS.
 15a. Dholak and tabla: hold still and tap with one finger, then with both index fingers together (Dha). Each tap sounds once and at once. Then tap with whole hands. Play Keherwa under Learn **In time**.
 15b. Sitar: move the left hand along the neck and pluck with the right index finger. Slide the left hand while the note rings: it bends. Switch the **Tanpura** off and on under Sound. Harmonium: a held key sounds until you lift.
+    Then choose **Indian band**, take each of the four places once, and go back to **Rock band**. The change takes a moment only the first time, the names lie below the right players, and hands touch the drums, strings and keys when they sound.
 16. Secret riff: press **Log in**, make a riff, log out and come back in with it. Try **Use my hand**: the string you point at is the one that sounds. A wrong riff does not open it.
 17. Turn Wi-Fi off, quit and start again. It still opens and tracks.
 

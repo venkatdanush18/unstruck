@@ -10,7 +10,7 @@ files: [main.cjs, move.cjs]
 extraResources:
   - from: ..
     to: unstruck
-    filter: ["*.js", "*.css", "*.html", "*.svg", "*.webmanifest", LICENSE, "src/**", "vendor/**", "public/samples/**", docs/images/unstruck-icon.png]
+    filter: ["*.js", "*.css", "*.html", "*.svg", "*.webmanifest", LICENSE, "src/**", "vendor/**", "public/samples/**", "public/instruments/**", docs/images/unstruck-icon.png]
 electronLanguages: [en-US]
 mac:
   category: public.app-category.music

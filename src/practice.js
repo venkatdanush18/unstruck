@@ -138,3 +138,14 @@ export function tipFor(family, { tally, score }, mode) {
   if (worst === late) return "You play a little late. Start each move just before the beat.";
   return "You play a little early. Wait for the light to land.";
 }
+
+// What "Play again" does after a song. Every step is a small one: real notes, then in time but slowly, then full speed.
+// begin: what changes. note: the same in a few words. done: the song is good enough to go on to the next one.
+export function nextStep({ mode, speed, range, score, hard }) {
+  if (range) return score >= 0.8 ? { whole: true, note: "You have this part now", begin: { range: null, speed: range.eased ? speed : 1 } } : { note: "The same two bars", begin: {} };
+  if (mode === "tap") return { note: "Find the notes yourself", begin: { mode: "wait" } };
+  if (hard) return { note: "The hard part first", begin: { range: hard, speed: mode === "time" ? Math.min(speed, 0.75) : speed } };
+  if (mode === "wait") return { note: "In time, slowly", begin: { mode: "time", speed: 0.75 } };
+  if (speed < 1 && score >= 0.65) return { note: "At full speed", begin: { speed: 1 } };
+  return { note: "", begin: {}, done: score >= 0.65 };
+}

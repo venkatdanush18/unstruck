@@ -9,3 +9,11 @@ export const members = [
   { voice: "synth", name: "Synth player", line: "Long, glowing notes over the band.", color: "violet", seat: 61 },
   { voice: "air-strings", name: "Air Strings", line: "The soloist. Stretch strings out of thin air.", color: "pearl", seat: 90 },
 ];
+// The Indian band sits on a platform. spot: place on it, in meters, seen from the crowd.
+const floor = { seated: true, crossed: true, stool: 0.075, riser: 0.3, feet: { left: [-0.05, -0.015, 0.27, 1], right: [0.05, -0.015, 0.2, -1] } };
+export const indianMembers = [
+  { voice: "sitar", name: "Sitar player", line: "Sings the tune on seven strings.", color: "gold", spot: [-1.62, 0.95], facing: 0.42, seat: -50, jewels: true, ...floor },
+  { voice: "tabla", name: "Tabla player", line: "Two small drums that talk to each other.", color: "ember", spot: [-0.56, 0.45], facing: 0.14, seat: -17, ...floor },
+  { voice: "dholak", name: "Dholak player", line: "The drum of every wedding. Everybody dances.", color: "rose", spot: [0.56, 0.45], facing: -0.14, seat: 17, jewels: true, ...floor },
+  { voice: "harmonium", name: "Harmonium player", line: "Long, warm notes that hold the song together.", color: "emerald", spot: [1.62, 0.95], facing: -0.42, seat: 50, ...floor },
+];

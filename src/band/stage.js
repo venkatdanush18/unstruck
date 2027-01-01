@@ -54,7 +54,7 @@ function boards() {
 export function createFloor(riser) {
   const group = new THREE.Group();
   const grain = boards();
-  const wood = new THREE.MeshStandardMaterial({ color: 0x17151a, roughness: 0.62, roughnessMap: grain, map: grain, bumpMap: grain, bumpScale: -0.6, envMapIntensity: 0.5 });
+  const wood = new THREE.MeshStandardMaterial({ color: 0x17151a, roughness: 0.62, roughnessMap: grain, map: grain, envMapIntensity: 0.5 });
   const disk = (radius, y) => {
     const geometry = new THREE.CircleGeometry(radius, 96).rotateX(-PI / 2);
     const { position, uv } = geometry.attributes;
@@ -67,26 +67,28 @@ export function createFloor(riser) {
   disk(stageRadius, 0);
   const side = new THREE.Mesh(new THREE.CylinderGeometry(stageRadius, stageRadius, 1.1, 96, 1, true).translate(0, -0.55, 0), material("cloth"));
   group.add(side);
-  const strip = (radius, y, at = [0, 0]) => {
+  const strip = (radius, y, at = [0, 0], home = group) => {
     const line = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.012, 6, 128).rotateX(PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 0.7, 1.5) }));
     line.position.set(at[0], y, at[1]);
-    group.add(line);
+    home.add(line);
     return line.material;
   };
+  let raised = null;
   const strips = [strip(stageRadius + 0.005, -0.03)];
   if (riser) {
     const { x, z, height, radius } = riser;
+    raised = new THREE.Group();
     const block = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, height, 72), [material("cloth"), wood, wood]);
     block.position.set(x, height / 2, z);
     block.receiveShadow = true;
-    group.add(block);
-    strips.push(strip(radius + 0.003, height - 0.03, [x, z]));
+    raised.add(block);
+    strips.push(strip(radius + 0.003, height - 0.03, [x, z], raised));
   }
-  return { group, strips };
+  return { group, strips, raised };
 }
 
-// Amplifiers, monitors, truss and cables.
-export function createRig(seats) {
+// Amplifiers and cables of the players who need them.
+export function createStacks(seats) {
   const bench = new Bench();
   const stack = (seat) => {
     const away = vector(seat.at.x, 0, seat.at.z - 0.4).normalize();
@@ -104,6 +106,21 @@ export function createRig(seats) {
     });
   };
   seats.filter(({ voice }) => ["guitar", "metal", "bass"].includes(voice)).forEach(stack);
+  const group = bench.build();
+  const cable = material("rubber");
+  for (const seat of seats) {
+    if (!["guitar", "metal", "bass", "synth"].includes(seat.voice)) continue;
+    const from = seat.at;
+    const out = vector(from.x, 0, from.z - 0.4).normalize();
+    const points = [0, 0.3, 0.6, 1].map((share, index) => vector(from.x + out.x * share + (index % 2 ? 0.22 : -0.1), 0.008, from.z + out.z * share + (index % 2 ? -0.14 : 0.16)));
+    group.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 30, 0.006, 5), cable));
+  }
+  return group;
+}
+
+// Monitors along the front edge, and the truss.
+export function createRig() {
+  const bench = new Bench();
   // Wedge monitors along the front edge.
   for (const angle of [-0.62, -0.2, 0.2, 0.62]) {
     const [x, z] = [Math.sin(angle) * (stageRadius - 0.45), Math.cos(angle) * (stageRadius - 0.45)];
@@ -126,17 +143,7 @@ export function createRig(seats) {
     const [x, , z] = arc(6.35, 0, angle);
     bench.rod("steel", [x + dx, -1, z + dz], [x + dx, 5.3, z + dz], 0.022, undefined, 6);
   }
-  const group = bench.build();
-  // Cables across the floor.
-  const cable = material("rubber");
-  for (const seat of seats) {
-    if (!["guitar", "metal", "bass", "synth"].includes(seat.voice)) continue;
-    const from = seat.at;
-    const out = vector(from.x, 0, from.z - 0.4).normalize();
-    const points = [0, 0.3, 0.6, 1].map((share, index) => vector(from.x + out.x * share + (index % 2 ? 0.22 : -0.1), 0.008, from.z + out.z * share + (index % 2 ? -0.14 : 0.16)));
-    group.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 30, 0.006, 5), cable));
-  }
-  return group;
+  return bench.build();
 }
 
 const tints = ["#FF2F8F", "#6A45FF", "#3C7BFF"];

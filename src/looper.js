@@ -11,6 +11,7 @@ const audioTime = () => state.audioContext?.currentTime ?? 0;
 const secondsPerBeat = () => 60 / state.tempo;
 
 export function updateRecordingUI() {
+  document.body.classList.toggle("is-recording", state.recording);
   recordButton.classList.toggle("is-recording", state.recording);
   recordButton.setAttribute("aria-pressed", String(state.recording));
   recordLabel.textContent = state.recording ? "Done" : state.loopPlaying ? "Add layer" : "Record";

@@ -180,7 +180,8 @@ const tones = Float32Array.from({ length: count }, (_, index) => {
 });
 const bones = joints.flatMap((_, joint) => joint ? [parentOf[joint], joint] : []);
 
-export function createHand(mirror = false) {
+// light: for hands that are drawn while somebody plays. Without the far side and the fine net, which cost more than half of the work.
+export function createHand(mirror = false, { light = false } = {}) {
   const shared = { uTime: { value: 0 }, uBlue: { value: tint.body }, uGlow: { value: tint.glow }, uWhite: { value: tint.white } };
   const position = new THREE.BufferAttribute(new Float32Array(rest), 3).setUsage(THREE.DynamicDrawUsage);
   const normal = new THREE.BufferAttribute(new Float32Array(restNormals), 3).setUsage(THREE.DynamicDrawUsage);
@@ -212,6 +213,7 @@ export function createHand(mirror = false) {
     new THREE.Points(nodes, material(knotShader, 0.75, through)),
     new THREE.LineSegments(base, material(baseShader, 1, { blendDst: THREE.OneFactor })),
   ];
+  if (light) for (const index of [0, 3]) layers[index].visible = false;
   const group = new THREE.Group();
   const body = new THREE.Group();
   body.scale.x = mirror ? -1 : 1;
@@ -226,29 +228,36 @@ export function createHand(mirror = false) {
   const point = new THREE.Vector3();
   let current = null;
   // Bends the vertices to where the joints are now.
+  // This runs for every picture while hands are shown, so it makes no objects.
+  const flat = new Float32Array(joints.length * 12);
   function skinTo() {
     const to = position.array;
     const facing = normal.array;
-    for (let index = 0; index < count; index += 1) {
-      const [x, y, z] = [rest[index * 3], rest[index * 3 + 1], rest[index * 3 + 2]];
-      const [nx, ny, nz] = [restNormals[index * 3], restNormals[index * 3 + 1], restNormals[index * 3 + 2]];
-      let [px, py, pz, qx, qy, qz] = [0, 0, 0, 0, 0, 0];
-      for (let slot = index * 4; slot < index * 4 + 4; slot += 1) {
+    matrices.forEach(({ elements: m }, joint) => {
+      for (let column = 0; column < 4; column += 1) for (let part = 0; part < 3; part += 1) flat[joint * 12 + column * 3 + part] = m[column * 4 + part];
+    });
+    for (let index = 0, at = 0; index < (bare ? 0 : count); index += 1, at += 3) {
+      const x = rest[at], y = rest[at + 1], z = rest[at + 2];
+      const nx = restNormals[at], ny = restNormals[at + 1], nz = restNormals[at + 2];
+      let px = 0, py = 0, pz = 0, qx = 0, qy = 0, qz = 0;
+      for (let slot = index * 4, end = slot + 4; slot < end; slot += 1) {
         const share = shares[slot];
-        if (!share) continue;
-        const m = matrices[owners[slot]].elements;
-        px += share * (m[0] * x + m[4] * y + m[8] * z + m[12]);
-        py += share * (m[1] * x + m[5] * y + m[9] * z + m[13]);
-        pz += share * (m[2] * x + m[6] * y + m[10] * z + m[14]);
-        qx += share * (m[0] * nx + m[4] * ny + m[8] * nz);
-        qy += share * (m[1] * nx + m[5] * ny + m[9] * nz);
-        qz += share * (m[2] * nx + m[6] * ny + m[10] * nz);
+        if (share === 0) continue;
+        const m = owners[slot] * 12;
+        const ax = flat[m], ay = flat[m + 1], az = flat[m + 2], bx = flat[m + 3], by = flat[m + 4], bz = flat[m + 5], cx = flat[m + 6], cy = flat[m + 7], cz = flat[m + 8];
+        px += share * (ax * x + bx * y + cx * z + flat[m + 9]);
+        py += share * (ay * x + by * y + cy * z + flat[m + 10]);
+        pz += share * (az * x + bz * y + cz * z + flat[m + 11]);
+        qx += share * (ax * nx + bx * ny + cx * nz);
+        qy += share * (ay * nx + by * ny + cy * nz);
+        qz += share * (az * nx + bz * ny + cz * nz);
       }
-      to[index * 3] = px; to[index * 3 + 1] = py; to[index * 3 + 2] = pz;
-      facing[index * 3] = qx; facing[index * 3 + 1] = qy; facing[index * 3 + 2] = qz;
+      to[at] = px; to[at + 1] = py; to[at + 2] = pz;
+      facing[at] = qx; facing[at + 1] = qy; facing[at + 2] = qz;
     }
     matrices.forEach((matrix, joint) => point.copy(jointAt[joint]).applyMatrix4(matrix).toArray(knots.array, joint * 3));
-    position.needsUpdate = normal.needsUpdate = knots.needsUpdate = true;
+    knots.needsUpdate = true;
+    if (!bare) position.needsUpdate = normal.needsUpdate = true;
   }
   function setPose(pose) {
     const key = JSON.stringify(pose);
@@ -291,10 +300,21 @@ export function createHand(mirror = false) {
     });
     skinTo();
   }
+  // For a slow computer: only the bones and joints are drawn, and the skin is not bent any more.
+  let bare = false;
+  function onlyBones(on = true) {
+    if (bare === on) return;
+    bare = on;
+    layers[0].visible = layers[3].visible = !on && !light;
+    layers[1].visible = layers[2].visible = !on;
+    // Without the skin the bones have to be seen on their own, also in front of bright drums.
+    layers[4].material.uniforms.uLevel.value = on ? 1.5 : 0.5;
+    layers[5].material.uniforms.uLevel.value = on ? 1.5 : 0.75;
+  }
   setPose(poses.open);
   const dispose = () => {
     for (const geometry of [skin, mesh, skeleton, nodes, base]) geometry.dispose();
     layers.forEach((layer) => layer.material.dispose());
   };
-  return { group, values: shared, setPose, track, dispose };
+  return { group, values: shared, setPose, track, onlyBones, dispose };
 }

@@ -216,7 +216,7 @@ export function createRiffView({ canvas, host, pegs, under }) {
     last = now;
     // A slow computer gets fewer pixels, not fewer pictures.
     slow = dt > 34 ? slow + 1 : 0;
-    if (slow > 20 && quality > 0.5) { quality -= 0.25; slow = 0; projector.simplify(); resize(); }
+    if (slow > 20 && quality > 0.5) { quality -= 0.25; slow = 0; projector.smooth(0); resize(); }
     clock += dt;
     for (const [name, tween] of [...tweens]) {
       const share = clamp((clock - tween.start) / tween.ms);

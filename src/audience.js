@@ -16,6 +16,7 @@ const program = document.createElement("canvas");
 const picture = program.getContext("2d", { alpha: false });
 let screen = null;
 let film = null;
+let filmedAt = -Infinity;
 let changed = () => {};
 let showPlayer = readPreference("unstruck-audience-camera", "1") !== "0";
 
@@ -31,6 +32,12 @@ export function setPlayerShown(on) {
 
 // Called right after the hologram is drawn, because a WebGL picture is only there until the next frame. extra: one more layer, such as Air Strings.
 export function showAudience(extra = null) {
+  // A film has 30 pictures a second, so on its own it needs only every second one drawn. That halves what filming costs the player.
+  if (!screen && film) {
+    const now = performance.now();
+    if (now - filmedAt < 28) return;
+    filmedAt = now;
+  }
   if (screen?.window.closed) { screen = null; changed(); }
   if (!screen && !film) return;
   const { camera, field } = view;
@@ -110,13 +117,13 @@ export function toggleAudience() {
 
 export function toggleFilm() {
   if (film) { film.stop(); return; }
-  const type = ["video/mp4;codecs=avc1.640028,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm"].find((name) => window.MediaRecorder?.isTypeSupported(name));
+  const type = ["video/mp4;codecs=avc1.640028,mp4a.40.2", "video/mp4;codecs=avc1.640028,opus", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm"].find((name) => window.MediaRecorder?.isTypeSupported(name));
   if (!type || !state.recordingTap) { showHint("THIS BROWSER CANNOT FILM · USE CHROME OR EDGE", "!", 2600); return; }
   if (!program.height || program.width !== 1600) Object.assign(program, { width: 1600, height: Math.round(1600 * view.camera.height / view.camera.width / 2) * 2 });
   const stream = new MediaStream([...program.captureStream(30).getVideoTracks(), ...state.recordingTap.stream.getAudioTracks()]);
   const pieces = [];
   const quiet = useVoice();
-  const [startedAt, name, voice] = [Date.now(), takeName(), state.activeMode];
+  const [startedAt, name, voice, band] = [Date.now(), takeName(), state.activeMode, inBand() && showPlayer];
   film = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 9e6 });
   film.ondataavailable = ({ data }) => { if (data.size) pieces.push(data); };
   film.onstop = () => {
@@ -128,9 +135,10 @@ export function toggleFilm() {
     const file = new Blob(pieces, { type: type.split(";")[0] });
     const poster = document.createElement("canvas");
     Object.assign(poster, { width: 320, height: Math.round(320 * program.height / program.width) }).getContext("2d").drawImage(still, 0, 0, poster.width, poster.height);
-    saveRecording({ id: newId(), kind: "video", name: cleanName(name, "Video"), voice, at: startedAt, seconds: (Date.now() - startedAt) / 1000, size: file.size, poster: poster.toDataURL("image/jpeg", 0.8) }, file).then(() => {
-      showHint("VIDEO SAVED UNDER RECORDINGS", "✓", 2600);
-      document.dispatchEvent(new CustomEvent("recording-saved"));
+    const entry = { id: newId(), kind: "video", name: cleanName(name, "Video"), voice, band, at: startedAt, seconds: (Date.now() - startedAt) / 1000, size: file.size, poster: poster.toDataURL("image/jpeg", 0.8) };
+    saveRecording(entry, file).then(() => {
+      showHint("VIDEO SAVED · MAKE A SHORT ONE UNDER RECORDINGS", "✓", 3200);
+      document.dispatchEvent(new CustomEvent("recording-saved", { detail: entry }));
     }).catch((error) => {
       // A long video can be too big for the browser's storage. It is never thrown away: it goes to the downloads instead.
       console.warn("The video did not fit in the browser", error);
@@ -148,4 +156,5 @@ export function toggleFilm() {
   window.setTimeout(() => { if (film) keepStill(); }, 1500);
   film.start(1000);
   changed();
+  showHint("FILMING · PRESS V OR THE CAMERA TO STOP", "●", 2200);
 }

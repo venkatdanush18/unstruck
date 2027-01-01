@@ -76,11 +76,11 @@ export class Bench {
   }
 }
 const matrixOf = (at, turn, scale = [1, 1, 1]) => new THREE.Matrix4().compose(vector(...at), new THREE.Quaternion().setFromEuler(new THREE.Euler(...turn)), vector(...scale));
-const box = (x, y, z) => new THREE.BoxGeometry(x, y, z);
-const disc = (radius, height, sides = 32, top = radius) => new THREE.CylinderGeometry(top, radius, height, sides);
-const hoop = (radius, thick, sides = 48) => new THREE.TorusGeometry(radius, thick, 8, sides);
-const lathe = (outline, sides = 48) => new THREE.LatheGeometry(outline.map(([x, y]) => new THREE.Vector2(x, y)), sides);
-const curve = (points, radius, steps = 30, closed = false) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map((point) => vector(...point)), closed), steps, radius, 8, closed);
+export const box = (x, y, z) => new THREE.BoxGeometry(x, y, z);
+export const disc = (radius, height, sides = 32, top = radius) => new THREE.CylinderGeometry(top, radius, height, sides);
+export const hoop = (radius, thick, sides = 48) => new THREE.TorusGeometry(radius, thick, 8, sides);
+export const lathe = (outline, sides = 48) => new THREE.LatheGeometry(outline.map(([x, y]) => new THREE.Vector2(x, y)), sides);
+export const curve = (points, radius, steps = 30, closed = false) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map((point) => vector(...point)), closed), steps, radius, 8, closed);
 const smoothShape = (points) => new THREE.Shape(new THREE.CatmullRomCurve3(points.map(([x, y]) => vector(x, y, 0)), true, "centripetal").getPoints(90).map(({ x, y }) => new THREE.Vector2(x, y)));
 const sharpShape = (points) => new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x, y)));
 const slab = (shape, depth, bevel) => new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: bevel > 0, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 3, curveSegments: 14 });
@@ -173,7 +173,7 @@ export function buildStrap(points, tone = "cloth") {
 }
 
 /* Keys that really go down. first: midi number of the lowest key. Low keys are at the player's left (+x). */
-function addKeys(group, { first, count, height, near, length = 0.15 }) {
+export function addKeys(group, { first, count, height, near, length = 0.15 }) {
   const isBlack = (midi) => [1, 3, 6, 8, 10].includes(midi % 12);
   const whites = range(count, (index) => first + index).filter((midi) => !isBlack(midi));
   const wide = 0.0235;

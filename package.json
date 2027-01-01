@@ -1,6 +1,6 @@
 {
   "name": "unstruck",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "Play real instruments in the air with a camera and your bare hands.",
   "private": false,
   "type": "module",

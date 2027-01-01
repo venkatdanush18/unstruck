@@ -1,6 +1,7 @@
 // The band's song, "Lights Up", written for Unstruck. Pure data, tested in tests/band.test.mjs. Times are beats from the start.
 // parts: what a player has to do, simple enough for a first try. band: what the others play, which is richer.
-import { readTune } from "../songs.js";
+import { ensembleLevels, sangatShow } from "../indian-songs.js";
+import { readTune } from "../tune.js";
 
 const names = ["Am", "Bdim", "C", "Dm", "Em", "F", "G"];
 const sections = [
@@ -58,4 +59,5 @@ export const bandSong = {
   },
 };
 // How loud each of the others is, so that the player is always in front.
-export const levels = { piano: 0.6, synth: 0.42, guitar: 0.42, metal: 0.38, bass: 0.62, drums: 0.55 };
+export const levels = { piano: 0.6, synth: 0.42, guitar: 0.42, metal: 0.38, bass: 0.62, drums: 0.55, ...ensembleLevels };
+export const shows = { rock: bandSong, indian: sangatShow };

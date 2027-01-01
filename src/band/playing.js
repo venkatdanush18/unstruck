@@ -42,15 +42,18 @@ export function reachKey(hand, key, isRight) {
   return { hand: base, finger: isRight ? step : 4 - step, place: at };
 }
 
-// Finds the pulse from the backbeat, so heads nod in time at any speed.
+// Finds the pulse from the backbeat, or is told where a beat lies, so heads nod in time at any speed.
 export class Pulse {
-  constructor(period = 600) { this.period = period; this.at = 0; }
+  constructor(period = 600) { this.period = period; this.at = 0; this.count = 0; }
+  // A beat lies here. Beats go on counting, so a slow sway never jumps.
+  mark(at) { this.count = Math.round(this.beats(at)); this.at = at; }
   snare(now) {
     const gap = (now - this.last) / 2;
+    this.mark(now);
     if (gap > 300 && gap < 1600) this.period = gap;
-    this.last = this.at = now;
+    this.last = now;
   }
   // 0 is on the beat, going up to 1 at the next one.
   phase(now) { return (((now - this.at) / this.period) % 1 + 1) % 1; }
-  beats(now) { return (now - this.at) / this.period; }
+  beats(now) { return this.count + (now - this.at) / this.period; }
 }

@@ -3,7 +3,7 @@ import { leaveAcademy, startAcademy, setAcademyStatus } from "./academy.js";
 import { clearAlert, setAlert } from "./alerts.js";
 import { loadInstrumentSamples, silence, startAudio } from "./audio.js";
 import { cancelFlight, inBand, leavePlace, takePlace } from "./band/band.js";
-import { offerFit } from "./calibration.js";
+import { closeMenu } from "./clean-screen.js";
 import { celebrate, hush } from "./celebrate.js";
 import { cameraProblem, closeCamera, openCamera, openMicrophone } from "./devices.js";
 import {
@@ -11,17 +11,22 @@ import {
   launchScreen, modeStartButtons, permissionError, startButton, video,
 } from "./dom.js";
 import { resetVoiceGesture } from "./gestures.js";
-import { launchMode, setLaunchMode, startLaunchPreview, stopLaunchPreview } from "./launch.js";
+import { launchMode, rememberInstrument, setLaunchMode, startLaunchPreview, stopLaunchPreview } from "./launch.js";
 import { filming, toggleFilm } from "./audience.js";
+import { openClip } from "./clip.js";
 import { clock } from "./recording-format.js";
 import { indianVoices } from "./indian.js";
 import { prepareIndianSounds } from "./indian-sounds.js";
+import { leaveDaily, startDaily } from "./daily.js";
 import { begin, leaveLearn, pauseLearn, startSong } from "./learn.js";
 import { setMetronome, stopLoop, stopRecording } from "./looper.js";
 import {
   academyLessons, instrumentModes, isInstrumentMode, state, strings, voiceNames,
 } from "./state.js";
+import { clearMisses } from "./misses.js";
 import { coach, resetPlaying } from "./play.js";
+import { runSetup, setupDone } from "./setup.js";
+import { applySmooth, restPacer } from "./smooth.js";
 import { cancelDrag, clearAllStringsByClap } from "./strings.js";
 import { drawFrame, loadHandTracker, resizeCanvas } from "./tracking.js";
 import { hideHint, setMusicActive, setSessionLabel, showHint, toggleSound, toggleStagePanel, toggleToneControls, updateDeck } from "./ui.js";
@@ -101,6 +106,8 @@ export function enterInstrument(voice) {
   if (state.academyMode) leaveAcademy();
   state.activeVoice = voice;
   state.activeMode = voice;
+  rememberInstrument(voice);
+  clearMisses();
   state.musicActive = true;
   state.draft = null;
   cancelDrag();
@@ -109,6 +116,7 @@ export function enterInstrument(voice) {
   guitarNoteCopy.textContent = "Ready";
   guitarFretCopy.textContent = "";
   updateDeck();
+  restPacer();
   showInstrumentHologram(voice);
   setSessionLabel(state.landmarker ? `${voiceNames[voice]} MODE` : "LOADING HAND TRACKING", state.landmarker ? "is-playing" : "");
   coach(voice);
@@ -127,6 +135,7 @@ let hologramLoading = null;
 function ensureInstrumentHologram() {
   hologramLoading ??= import("../instrument-renderer.js").then((module) => module.createInstrumentHologram(guitarCanvas, { musical: true })).then((hologram) => {
     state.instrumentHologram = hologram;
+    applySmooth();
     guitarCanvas.addEventListener("webglcontextlost", () => setAlert("graphics", "The graphics driver restarted.", "Reload", () => window.location.reload()));
     guitarCanvas.addEventListener("webglcontextrestored", () => clearAlert("graphics"));
     return hologram;
@@ -136,6 +145,10 @@ function ensureInstrumentHologram() {
   });
   return hologramLoading;
 }
+
+// The graphics of the first instrument are made while the player still reads. Hand tracking starts after that:
+// both at once on one graphics chip made the page stand still for seconds when the first instrument opened.
+export const prepareStage = () => ensureInstrumentHologram().then((hologram) => hologram.prepare()).catch((error) => console.warn("The instruments load later", error));
 
 export function startClapDetection(stream) {
   const source = state.audioContext.createMediaStreamSource(stream);
@@ -236,7 +249,8 @@ function enter(mode, plan) {
   state.voiceLocked = false;
   if (mode === "air-strings") enterAirStrings();
   else enterInstrument(mode);
-  startSong(mode, plan);
+  if (plan.daily) startDaily();
+  else startSong(mode, plan);
 }
 
 function leaveHome(mode, plan) {
@@ -268,10 +282,16 @@ function rest() {
 const powerButton = document.querySelector("#power-button");
 const finale = document.querySelector("#finale");
 let performance0 = { at: 0, notes: 0, saved: false };
-document.addEventListener("recording-saved", () => {
+document.addEventListener("recording-saved", ({ detail }) => {
   performance0.saved = true;
-  if (state.poweredOff) finale.querySelector(".saved").hidden = false;
+  if (detail?.kind === "video") performance0.film = detail;
+  if (state.poweredOff) showSaved();
 });
+
+function showSaved() {
+  finale.querySelector(".saved").hidden = !performance0.saved;
+  finale.querySelector(".clip").hidden = !performance0.film;
+}
 
 function setPower(on) {
   state.poweredOff = !on;
@@ -279,7 +299,7 @@ function setPower(on) {
   powerButton.setAttribute("aria-checked", String(on));
   powerButton.querySelector("strong").textContent = on ? "On" : "Off";
   finale.hidden = on;
-  if (on) performance0 = { at: performance.now(), notes: state.notesPlayed, saved: false };
+  if (on) performance0 = { at: performance.now(), notes: state.notesPlayed, saved: false, film: null };
 }
 
 // The On/Off switch. Off ends the performance: silence, camera light out, and the crowd claps if there was something to clap for.
@@ -297,7 +317,7 @@ export function turnOff() {
   hideHint();
   finale.querySelector("h2").textContent = notes >= 24 ? "Bravo!" : notes >= 8 ? "Nicely played" : "Switched off";
   finale.querySelector(".tally").textContent = `${notes >= 8 ? `${notes} notes in ${clock(seconds)}. ` : ""}The camera and the sound are off.`;
-  finale.querySelector(".saved").hidden = !performance0.saved;
+  showSaved();
   finale.querySelector(".primary-button").focus({ preventScroll: true });
   if (notes >= 8) celebrate(notes >= 24 ? "crowd" : "few");
   // A film keeps running for the applause.
@@ -325,6 +345,12 @@ export function connectPower() {
   powerButton.addEventListener("click", () => (state.poweredOff ? turnOn() : turnOff()));
   finale.querySelector(".primary-button").addEventListener("click", turnOn);
   finale.querySelector(".second").addEventListener("click", () => { goHome(); });
+  finale.querySelector(".clip").addEventListener("click", () => {
+    const film = performance0.film;
+    goHome();
+    setLaunchMode("recordings");
+    openClip(film).catch((error) => console.error("Could not open the short video", error));
+  });
   finale.querySelector(".songs").addEventListener("click", () => { goHome(); setLaunchMode("recordings"); });
 }
 
@@ -333,6 +359,7 @@ export function goHome() {
   if (!state.stageStarted || state.atHome) return;
   const voice = instrumentModes.has(state.activeMode) ? state.activeMode : "guitar";
   leaveLearn();
+  leaveDaily();
   if (state.academyMode) leaveAcademy();
   rest();
   toggleSound(false);
@@ -340,6 +367,7 @@ export function goHome() {
   toggleStagePanel(false);
   if (filming()) toggleFilm();
   hush();
+  closeMenu();
   const fromBand = inBand();
   leavePlace();
   state.atHome = true;
@@ -354,11 +382,17 @@ export async function startStage(mode = "air-strings", sourceButton = startButto
   if (state.stageStarting || (state.stageStarted && !state.atHome)) return;
   const first = !state.stageStarted;
   state.stageStarting = true;
+  if (!setupDone() && !(await runSetup())) {
+    closeCamera();
+    state.stageStarting = false;
+    return;
+  }
   modeStartButtons.forEach((button) => { button.disabled = true; });
+  const arriving = plan?.arrive?.();
   sourceButton.querySelector("[data-start-label]").textContent = "Opening camera…";
   permissionError.textContent = "";
   try {
-    await openCamera();
+    if (!state.cameraStream?.active) await openCamera();
     if (!state.audioContext) await startAudio();
     if (first) {
       watchAudio();
@@ -368,7 +402,7 @@ export async function startStage(mode = "air-strings", sourceButton = startButto
       video.addEventListener("resize", resizeCanvas);
       requestAnimationFrame(drawFrame);
     }
-    await plan?.arriving;
+    await arriving;
     leaveHome(mode, plan);
   } catch (error) {
     console.error("Could not start", error);
@@ -381,7 +415,6 @@ export async function startStage(mode = "air-strings", sourceButton = startButto
     return;
   } finally { state.stageStarting = false; }
   if (first) await finishLoadingTracker();
-  if (!plan?.parts) offerFit();
 }
 
 async function finishLoadingTracker() {

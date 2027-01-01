@@ -36,7 +36,7 @@ async function useStream(stream) {
   track.onended = () => {
     video.classList.remove("is-live");
     state.cameraLost = true;
-    setAlert("camera", "The camera was disconnected.", "Reconnect", reconnectCamera);
+    setAlert("camera", "The camera is gone. Plug it in again, or close the app that took it.", "Reconnect", reconnectCamera);
   };
   video.srcObject = stream;
   await video.play();
@@ -78,6 +78,14 @@ export async function chooseCamera(deviceId) {
   if (state.cameraStream) await reconnectCamera();
 }
 
+// A way to the next camera, or null when there is only one.
+export async function otherCamera() {
+  const cameras = (await navigator.mediaDevices.enumerateDevices()).filter((device) => device.kind === "videoinput" && device.deviceId);
+  if (cameras.length < 2) return null;
+  const now = cameras.findIndex((camera) => camera.deviceId === state.cameraStream?.getVideoTracks()[0]?.getSettings().deviceId);
+  return () => chooseCamera(cameras[(now + 1) % cameras.length].deviceId);
+}
+
 export async function refreshCameraList() {
   const cameras = (await navigator.mediaDevices.enumerateDevices()).filter((device) => device.kind === "videoinput");
   cameraSelect.replaceChildren(new Option("Default camera", ""), ...cameras.map((camera, index) => new Option(camera.label || `Camera ${index + 1}`, camera.deviceId)));
@@ -94,9 +102,9 @@ export function watchDevices() {
 
 export function cameraProblem(error) {
   const messages = {
-    NotAllowedError: location.protocol === "app:" ? "The camera is blocked. Allow Unstruck, or desktop apps, in your computer’s privacy settings for the camera, then open Unstruck again." : "The camera is blocked. Click the camera icon in the address bar, choose Allow, then try again. If it stays blocked, check your computer’s privacy settings for the camera.",
-    NotFoundError: "No camera was found. Plug one in, then try again.",
-    NotReadableError: "Another app is using the camera. Close it (video calls are the usual cause), then try again.",
+    NotAllowedError: location.protocol === "app:" ? "The camera is blocked. Allow Unstruck in your computer’s privacy settings for the camera, then open Unstruck again." : "The camera is blocked. Click the camera icon in the address bar and choose Allow. Still blocked? Allow it in your computer’s privacy settings too.",
+    NotFoundError: "No camera found. Plug one in, then try again.",
+    NotReadableError: "Another app is using the camera. Close it, for example a video call, then try again.",
     NotSupportedError: "This page cannot open a camera. Start Unstruck with its launcher, in Chrome or Edge.",
   };
   return messages[error?.name] || messages[{ SecurityError: "NotAllowedError", DevicesNotFoundError: "NotFoundError", OverconstrainedError: "NotFoundError", AbortError: "NotReadableError" }[error?.name]] || "The camera could not be opened. Check that it is connected, then try again.";

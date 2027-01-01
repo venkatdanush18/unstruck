@@ -102,6 +102,8 @@ export function celebrate(size = "crowd") {
 
 // Nobody claps into the next song.
 export function hush() {
+  // The paper goes too, so it never falls over the first notes of the next song.
+  pieces = [];
   if (!playing) return;
   const now = state.audioContext.currentTime;
   playing.level.gain.setTargetAtTime(0, now, 0.08);

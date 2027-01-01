@@ -2,10 +2,10 @@
 import { showColor } from "../colors.js";
 import { launchHow, launchScreen, launchVoice, playfield } from "../dom.js";
 import { spell } from "../motion.js";
-import { readPreference } from "../preferences.js";
+import { readPreference, savePreference } from "../preferences.js";
 import { state } from "../state.js";
-import { members } from "./members.js";
-import { bandSong } from "./song.js";
+import { indianMembers, members } from "./members.js";
+import { shows } from "./song.js";
 
 const canvas = document.querySelector("#band-stage");
 const home = canvas.parentElement;
@@ -14,14 +14,21 @@ const joinButton = document.querySelector("#launch-join-button");
 const tagOf = new Map();
 let scene = null;
 let loading = null;
-let shown = "drums";
+// Two bands share the stage: each has its members and its song.
+const bands = { rock: members, indian: indianMembers };
+const everybody = [...members, ...indianMembers];
+const kept = "unstruck-band";
+let band = readPreference(kept) === "indian" ? "indian" : "rock";
+const favorites = { rock: "drums", indian: "tabla" };
+let shown = favorites[band];
 let visible = false;
 let onJoin = () => {};
 let jam = { from: null, beat: 0 };
 
 export const inBand = () => document.body.classList.contains("is-band");
 export const bandMember = () => shown;
-const memberOf = (voice) => members.find((member) => member.voice === voice);
+export const songOf = (voice) => shows[indianMembers.some((member) => member.voice === voice) ? "indian" : "rock"];
+const memberOf = (voice) => everybody.find((member) => member.voice === voice);
 
 export function showMember(voice) {
   shown = voice;
@@ -35,8 +42,10 @@ export function showMember(voice) {
 
 // Without 3D graphics the names still work, so nobody is locked out.
 function load() {
-  loading ??= import("./scene.js").then(({ createBandScene }) => createBandScene(canvas)).then((made) => {
+  loading ??= import("./scene.js").then(({ createBandScene }) => createBandScene(canvas, band)).then(async (made) => {
     scene = made;
+    scene.setDetail(detail);
+    await scene.show(band);
     scene.highlight(shown);
     canvas.classList.add("is-ready");
   }).catch((error) => { console.warn("The band needs WebGL", error); });
@@ -46,6 +55,7 @@ function load() {
 function placeTags() {
   const box = home.getBoundingClientRect();
   for (const [voice, tag] of tagOf) {
+    if (tag.hidden) continue;
     const { feet } = scene.whereIs(voice);
     tag.style.translate = `calc(${(feet.x - box.left).toFixed(1)}px - 50%) ${(feet.y - box.top + 8).toFixed(1)}px`;
   }
@@ -54,10 +64,11 @@ function placeTags() {
 // On the start screen the band rehearses its song without sound.
 function rehearse(now) {
   jam.from ??= now;
-  const beat = (now - jam.from) / 60000 * bandSong.tempo;
-  for (const [voice, notes] of Object.entries(bandSong.band)) for (const note of notes) if (note.beat >= jam.beat && note.beat < beat + 1) cueNote(voice, note.id, 0.7, jam.from + note.beat / bandSong.tempo * 60000);
+  const song = shows[band];
+  const beat = (now - jam.from) / 60000 * song.tempo;
+  for (const [voice, notes] of Object.entries(song.band)) for (const note of notes) if (note.beat >= jam.beat && note.beat < beat + 1) cueNote(voice, note.id, 0.7, jam.from + note.beat / song.tempo * 60000, note.beat);
   jam.beat = beat + 1;
-  if (beat > bandSong.length) jam = { from: now, beat: 0 };
+  if (beat > song.length) jam = { from: now, beat: 0 };
 }
 
 // The start screen gives up fine edges before it gives up smooth movement.
@@ -77,11 +88,40 @@ function draw(now) {
   requestAnimationFrame(draw);
   if (!scene) return;
   keepSmooth(now);
-  if (!calm.matches) rehearse(now);
+  const ready = scene.shown() === band;
+  if (!calm.matches && ready) rehearse(now);
   scene.render(now);
-  if (!launchScreen.classList.contains("is-joining")) placeTags();
+  if (!launchScreen.classList.contains("is-joining") && ready) placeTags();
 }
 const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+const pickers = [...document.querySelectorAll("[data-band]")];
+const songName = document.querySelector("#band-song-name");
+const songTime = document.querySelector("#band-song-time");
+// The names, the song and the chosen player of one band.
+function drawBandChoice() {
+  const { title, length, tempo } = shows[band];
+  const seconds = Math.round(length / tempo * 12) * 5;
+  songName.textContent = title;
+  songTime.textContent = `${Math.floor(seconds / 60)} min${seconds % 60 ? ` ${seconds % 60} s` : ""}`;
+  for (const [voice, tag] of tagOf) tag.hidden = !bands[band].some((member) => member.voice === voice);
+  pickers.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.band === band)));
+}
+export async function chooseBand(name) {
+  if (name === band || state.stageStarting || inBand()) return;
+  favorites[band] = shown;
+  band = name;
+  savePreference(kept, name);
+  jam = { from: null, beat: 0 };
+  drawBandChoice();
+  // Names appear when the players they belong to are there.
+  tags.classList.add("is-changing");
+  showMember(favorites[name]);
+  try { await scene?.show(name); } catch (error) { console.warn("This band could not be loaded", error); }
+  if (band !== name) return;
+  scene?.highlight(shown);
+  tags.classList.remove("is-changing");
+}
 
 export function showBandHome(on) {
   if (on === visible) return;
@@ -93,8 +133,8 @@ export function showBandHome(on) {
 }
 
 // A note of a bandmate that sounds at `at`, usually a little ahead, so the hands are there in time.
-export function cueNote(voice, id, velocity = 0.8, at = performance.now()) {
-  scene?.play(voice, id, velocity, at);
+export function cueNote(voice, id, velocity = 0.8, at = performance.now(), beat = null) {
+  scene?.play(voice, id, velocity, at, beat);
 }
 
 // The flight into a member's place starts right away, while the camera is still being opened.
@@ -127,19 +167,23 @@ export function leavePlace() {
 }
 
 let drawnAt = 0;
-// While playing, the hands and the instrument come first: the stage behind them is drawn at most 30 times a second, and 12 on a slow computer.
+let detail = 0;
+// While playing, the hands and the instrument come first: the stage behind them is drawn at most 30 times a second, and less often in smooth mode.
 export function drawBand(now) {
   if (!scene || !inBand()) return;
-  if (now - drawnAt < (document.body.classList.contains("is-saving-power") ? 80 : 30)) return;
+  if (now - drawnAt < [30, 40, 64, 130][detail]) return;
   drawnAt = now;
   scene.render(now);
 }
-export const slowBand = () => scene?.lowerResolution();
+export function slowBand(level) {
+  detail = level;
+  scene?.setDetail(level);
+}
 export const bandCanvas = canvas;
 
 export function connectBand(join) {
   onJoin = join;
-  for (const { voice, name } of members) {
+  for (const { voice, name } of everybody) {
     const tag = Object.assign(document.createElement("button"), { type: "button", className: "band-tag", textContent: name });
     tag.addEventListener("pointerenter", () => showMember(voice));
     tag.addEventListener("focus", () => showMember(voice));
@@ -151,7 +195,8 @@ export function connectBand(join) {
   const under = ({ clientX, clientY }) => {
     if (!scene || state.stageStarting) return null;
     let best = null;
-    for (const { voice } of members) {
+    if (scene.shown() !== band) return null;
+    for (const { voice } of bands[band]) {
       const { head, feet } = scene.whereIs(voice);
       const tall = feet.y - head.y;
       const away = Math.abs(clientX - (head.x + feet.x) / 2) / (tall * (voice === "drums" ? 0.45 : 0.3));
@@ -171,4 +216,6 @@ export function connectBand(join) {
     if (voice) onJoin(voice);
   });
   joinButton.addEventListener("click", () => onJoin(shown));
+  pickers.forEach((button) => button.addEventListener("click", () => chooseBand(button.dataset.band)));
+  drawBandChoice();
 }

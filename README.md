@@ -82,18 +82,23 @@ If you use one of these, [tell us how it went](https://github.com/venkatdanush18
 
 <table>
 <tr>
-<td width="50%"><img src="docs/images/learn.jpg" alt="Learn: a list of basics and songs beside a guitar made of light"></td>
-<td width="50%"><img src="docs/images/solo.jpg" alt="Solo: the guitar, ready to play, with all instruments below"></td>
+<td width="50%"><img src="docs/images/band.jpg" alt="The rock band on a concert stage, with the drummer's place chosen"></td>
+<td width="50%"><img src="docs/images/indian-band.jpg" alt="The Indian band on a carpet: sitar, tabla, dholak and harmonium"></td>
 </tr>
 <tr>
-<td><b>Learn.</b> In your first song every tap plays the right note. After that, songs wait for you, then slowly speed up, and show which finger comes next.</td>
-<td><b>Solo.</b> Open any instrument and play. Choose the key, the sound and the color of the light.</td>
+<td colspan="2"><b>Join the band.</b> Choose the rock band or the Indian band, take the place of any player, and the others play around you.</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/images/learn.jpg" alt="Learn: basics, daily practice and songs beside a guitar made of light"></td>
+<td><b>Learn.</b> In your first song every tap plays the right note. After that, songs wait for you, then slowly speed up, and show which finger comes next. <b>Daily practice</b> takes five minutes and shows which finger is getting better.</td>
 </tr>
 </table>
 
-- **Join the band.** Take the place of any player on stage, and the others play around you.
+- **Play.** Open any instrument with one click. Choose the key, the sound and the color of the light.
 - **Record.** Loop, add layers, sing along with noise removal, and download a WAV or a video.
+- **Make a short video.** Film yourself and save a tall video for Reels and Shorts, or a wide one for YouTube.
 - **Play live.** Set lists, a second screen for the audience, foot pedal keys and MIDI out.
+- **Smooth mode.** On a slower computer Unstruck draws a simpler picture, so your hands and the sound come first.
 - **Fit my hands.** In about 20 seconds Unstruck learns how far your fingers move, so gentle taps count.
 
 ## Instruments
@@ -113,7 +118,7 @@ If you use one of these, [tell us how it went](https://github.com/venkatdanush18
 ## Your first minute
 
 1. Sit so your hands and shoulders are in the picture, with light on your hands and not behind you.
-2. Open **Learn** and click **Play your first song**.
+2. Click **Learn a song**, then **Play your first song**. The first time, Unstruck checks your camera, light and sound.
 3. Press `C` at any time to fit Unstruck to your hands again.
 
 All keys, gestures and settings are in the [guide](docs/GUIDE.md).

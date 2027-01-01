@@ -12,14 +12,19 @@ Everything is played with three moves:
 
 Click **The three moves** on the launch screen to practice each one, or open **More → Lessons** anytime.
 
-## Band, Learn, Solo, Recordings
+## The first start
 
-The start screen has four parts.
+The first time you play, four checks turn green one after the other: **camera**, **light**, **sound** and **Fit my hands**. If one stays orange, it says what is wrong and what to do. Every step can be skipped. Do it again in a new room or with another camera under **More → Advanced → Check setup**.
+
+## Play, Learn, Band, Recordings
+
+**Play now** on the start screen opens the instrument you played last. **Learn a song**, **Join the band** and **Recordings** are below it.
 
 - **Band** is a stage with seven players. Click one to take that place: you fly in, the instrument is in front of you, and the others play "Lights Up", an original song, around you. The band starts when you lift your hands and does not wait for missed notes. Your own hands glow over the instrument, and the camera picture is small in a corner.
-- **Learn** has basics and songs for every instrument. A song **waits for you** until the right note comes, or runs **in time** with a band and says what was early, late or missed. **Listen** plays it first, it slows down by itself when you miss four notes in a row, it shows you the note when you are stuck, **Speed** sets the pace by hand, and the result offers the hardest bars to practise. Stars are kept on your computer.
-- **Solo** opens an instrument right away. The **Stage** panel (`G`) has the set list, the audience screen for a projector or OBS, filming, a sound check and a button that stops all sound. A set list song keeps the instrument, sound, key, tempo and color.
-- **Recordings** lists every take and film. Play, rename, download (WAV or video) or delete them there. They are stored on your computer, separately for the app and for each browser, so download what you want to keep for good.
+- **Learn** has basics and songs for every instrument. A song **waits for you** until the right note comes, or runs **in time** with a band and says what was early, late or missed. **Listen** plays it first, it slows down by itself when you miss four notes in a row, it shows you the note when you are stuck, **Speed** sets the pace by hand, and the result has up to three stars, one tip, **Play again** (which takes the next small step, such as the hardest bars) and **Next song**. Stars are kept on your computer.
+- **Daily practice**, in Learn, takes five minutes: a ring closes on one finger after the other, and you tap with that finger. At the end you see how often every finger was in time and which one is getting better. Songs in Learn are sorted from easy to hard.
+- **Play** opens an instrument right away. The **Stage** panel (`G`) has the set list, the audience screen for a projector or OBS, filming, a sound check and a button that stops all sound. A set list song keeps the instrument, sound, key, tempo and color.
+- **Recordings** lists every take and film. Play, rename, download (WAV or video) or delete them there. **Short video** turns a film into a tall video for Reels and Shorts or a wide one for YouTube, up to three minutes, and saves it to your downloads. Unstruck posts nothing. They are stored on your computer, separately for the app and for each browser, so download what you want to keep for good.
 
 **Log in** at the top right is for saving, never needed to play. You make a **secret riff** of four notes and pluck it to come in. It is a lock for one computer, like a PIN. With the free online service switched on ([ACCOUNT_SETUP.md](ACCOUNT_SETUP.md)), an email code opens the same stars, set list and up to ten recordings on another computer.
 
@@ -27,7 +32,13 @@ The start screen has four parts.
 
 ## Screen
 
-Instruments are in a bar of glass at the bottom, with **Record**, **Sound** and **More** beside them. **Loop** appears once there is a take, and **Clear** once there are strings. Sound and More float over the right side of the picture. Lessons and calibration open beside it.
+While you play, only the instrument, your hands drawn as light and a small camera picture are on the screen. The buttons come back when the mouse moves. **Big camera picture** under **More** puts you behind the instrument instead.
+
+The string, key or drum under a finger lights up before the touch. A miss leaves a small cross, with a dotted line to the place that was meant.
+
+**Without the mouse:** hold a finger for one second on the ring at the top right. A menu opens with the instruments, Record, How to play and the start screen. Every button there, and the ones after a song, can be pressed by holding a finger on it.
+
+Instruments are in a bar of glass at the bottom, Western and Indian in two groups, with **Record**, **Sound** and **More** beside them. **Loop** appears once there is a take, and **Clear** once there are strings. Sound and More float over the right side of the picture. Lessons and calibration open beside it.
 
 The interface is black and white. The hologram color is chosen on the start screen or under **More**: seven colors, or any color of your own.
 
@@ -41,6 +52,7 @@ Foot pedals that send keys work too.
 | `O` | Camera and sound on or off |
 | `Page Up` / `Page Down` | Previous or next song of the set list, or instrument without one (page-turner pedals) |
 | `R` / `L` / `U` | Record or add a layer / loop / undo a layer |
+| `V` | Film a video, stop and save it |
 | `G` / `X` | Stage panel / stop all sound |
 | `S` / `T` / `E` | Sound panel / next sound / Easy play |
 | `F` | One finger for each string or drum, on or off |
@@ -91,5 +103,6 @@ Off by default so nothing triggers by accident (turn on under **More → Advance
 - Setups are saved on your computer. Export them to a file to back them up or move them to another computer.
 - **Fit my hands** learns your pinch and how far each finger moves in a tap, in about 20 seconds.
 - **MIDI out** sends notes to a connected device, in Chrome or Edge. Devices can be plugged in at any time.
-- **Stats** shows screen and tracking FPS, tracking time, audio output delay and light. Hand tracking runs in its own thread where the browser allows it; the "Runs in" row says which. If the screen gets slow, the holograms drop to a lower resolution and the glass stops blurring.
+- **Stats** shows screen and tracking FPS, tracking time, audio output delay and light. Hand tracking runs in its own thread where the browser allows it; the "Runs in" row says which. 
+- **Smooth mode**, under More, draws a simpler picture so that hands and sound come first. It turns on by itself when pictures arrive late.
 

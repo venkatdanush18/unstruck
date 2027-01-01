@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { members } from "../src/band/members.js";
-import { bandSong, levels } from "../src/band/song.js";
+import { indianMembers, members } from "../src/band/members.js";
+import { bandSong, levels, shows } from "../src/band/song.js";
 import { partFor } from "../src/songs.js";
 import { scaleModes } from "../src/state.js";
 
@@ -27,4 +27,17 @@ test("every member has a part to play and one for when somebody else plays", () 
 
 test("a player never has two things to do at once, and never faster than one a beat", () => {
   for (const steps of Object.values(bandSong.parts)) for (let index = 1; index < steps.length; index += 1) assert.ok(steps[index].beat - steps[index - 1].beat >= 1);
+});
+
+test("the Indian band has a player, a part and a loudness for everybody in its song", () => {
+  const song = shows.indian;
+  assert.deepEqual(indianMembers.map(({ voice }) => voice).sort(), Object.keys(song.band).sort());
+  for (const { voice } of indianMembers) {
+    const { steps, length } = partFor(song, voice);
+    assert.equal(length, song.length);
+    assert.ok(steps.length > 20 && levels[voice] > 0, voice);
+    for (const { beat } of [...steps, ...song.band[voice]]) assert.ok(beat >= 0 && beat < length);
+  }
+  // On the sitar a step is a place on the neck, not a midi number.
+  for (const { id } of partFor(song, "sitar").steps) assert.ok(id >= 0 && id < 12, `place ${id}`);
 });

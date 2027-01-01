@@ -2,6 +2,8 @@
 import { account, bringHere, dropFromAccount, inAccount, keepRecording, onlyInAccount, renameInAccount } from "./account/account.js";
 import { needAccount, serviceReady } from "./account/login.js";
 import { launchPreview, setLaunchMode, showLaunchInstrument } from "./launch.js";
+import { openClip } from "./clip.js";
+import { ordinary } from "./mp4.js";
 import { clock, cleanName, fileName, wavBytes } from "./recording-format.js";
 import { listRecordings, recordingFile, removeRecording, saveRecording } from "./recordings-store.js";
 import { lowestKey } from "./songs.js";
@@ -12,6 +14,7 @@ const rows = document.querySelector("#recording-rows");
 const empty = document.querySelector("#recording-empty");
 const problem = document.querySelector("#recording-problem");
 const [viewer, film] = [document.querySelector("#film-viewer"), document.querySelector("#film-player")];
+const tab = document.querySelector("[data-launch-mode=recordings]");
 const sound = new Audio();
 let open = null;
 
@@ -39,7 +42,7 @@ export function stopRecordingPlayback() {
 }
 
 // A browser recording does not say how long it is until it has been read to the end once. Without that nobody could jump inside it.
-async function ready(player, url) {
+export async function loadFilm(player, url) {
   player.src = url;
   await new Promise((resolve, reject) => { player.onloadedmetadata = resolve; player.onerror = () => reject(player.error); });
   if (Number.isFinite(player.duration)) return;
@@ -68,7 +71,7 @@ async function playSound(entry, row, play, draw, from = 0) {
   play.setAttribute("aria-label", `Stop ${entry.name}`);
   if (instrumentModes.has(entry.voice)) showLaunchInstrument(entry.voice);
   sound.volume = 1;
-  await ready(sound, URL.createObjectURL(file));
+  await loadFilm(sound, URL.createObjectURL(file));
   if (open !== now) return;
   sound.currentTime = from * entry.seconds;
   sound.onended = () => { if (open === now) stopRecordingPlayback(); };
@@ -103,7 +106,7 @@ async function playFilm(entry) {
   if (!file) throw new Error("The file of this recording is missing");
   viewer.showModal();
   viewer.querySelector("strong").textContent = entry.name;
-  await ready(film, URL.createObjectURL(file));
+  await loadFilm(film, URL.createObjectURL(file));
   if (viewer.open) await film.play();
 }
 
@@ -124,7 +127,7 @@ export function hand(file, name) {
 async function download(entry) {
   const file = await recordingFile(entry.id);
   if (!file) throw new Error("The file of this recording is missing");
-  if (entry.kind === "video") { hand(file, `${fileName(entry.name)}.${file.type.includes("mp4") ? "mp4" : "webm"}`); return; }
+  if (entry.kind === "video") { hand(await ordinary(file), `${fileName(entry.name)}.${file.type.includes("mp4") ? "mp4" : "webm"}`); return; }
   const decoded = await decode(file);
   hand(new Blob([wavBytes([...Array(decoded.numberOfChannels).keys()].map((side) => decoded.getChannelData(side)), decoded.sampleRate)], { type: "audio/wav" }), `${fileName(entry.name)}.wav`);
 }
@@ -156,7 +159,8 @@ async function fetchFirst(entry, then) {
 
 // Sound can be kept in the account. That is the one moment where Unstruck asks for a login.
 function keepButton(entry) {
-  if (!serviceReady || entry.kind === "video") return document.createElement("span");
+  if (entry.kind === "video") return button(`Make a short video of ${entry.name}`, "Short video", () => { stopRecordingPlayback(); openClip(entry).catch(trouble); }, "ghost-button");
+  if (!serviceReady) return document.createElement("span");
   if (account.online && inAccount(entry.id)) return Object.assign(document.createElement("span"), { className: "recording-kept", textContent: "In your account" });
   return button(`Save ${entry.name} to your account`, "Save to account", async (made) => {
     made.disabled = true;
@@ -225,6 +229,7 @@ function rowFor(entry) {
 }
 
 export async function drawRecordings() {
+  tab.classList.remove("has-new");
   say("");
   stopRecordingPlayback();
   try {
@@ -248,6 +253,10 @@ export function connectLibrary() {
     if (now === shown) return;
     shown = now;
     if (document.querySelector("#launch-screen").dataset.mode === "recordings" && !open) drawRecordings();
+  });
+  document.addEventListener("recording-saved", ({ detail }) => {
+    // A film is finished on the way back to the start screen. The dot says where it went.
+    if (detail?.kind === "video") tab.classList.add("has-new");
   });
   document.addEventListener("recording-saved", () => { if (document.querySelector("#launch-screen").dataset.mode === "recordings") drawRecordings(); });
   document.querySelector("#film-close").addEventListener("click", () => viewer.close());

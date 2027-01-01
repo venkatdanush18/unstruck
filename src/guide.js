@@ -13,18 +13,24 @@ const strumSteps = (what) => [
 const topics = [
   { id: "start", group: "First steps", title: "Your first song", lesson: ["piano-play", "piano"], steps: [
     "Sit so the camera sees both hands and your shoulders, a big step away. Put a lamp or window in front of you, not behind you.",
-    "On the start screen choose Learn, pick an instrument and press “Play your first song”. Allow the camera when the browser asks.",
+    "On the start screen press “Learn a song”, pick an instrument and press “Play your first song”. The first time, Unstruck checks your camera, light and sound, and fits itself to your hands.",
     "Lift your hands. When you see rings on your fingertips, tap one finger down, as if on a table. Every tap plays the next note of the song.",
     "Tap in the rhythm you know, slowly or fast. You cannot play a wrong note.",
-    "When you are done, go on to the real notes. The song waits for each one, then it runs slowly, then at full speed.",
+    "At the end, “Play again” takes the next small step: the real notes, one by one, then slowly, then at full speed.",
   ], tip: "The computer’s own speakers or headphones with a cable react fastest. Bluetooth headphones play every note late.", go: ["mode-learn", "Play your first song"] },
   { id: "ready", group: "First steps", title: "Camera and hands", lesson: ["complete", "guitar"], steps: [
     "Sit or stand so the camera sees both hands and your shoulders, about an arm’s length and a half away.",
     "Put a lamp or window in front of you, not behind you. Good light is what makes fast hands work.",
-    "Pick your place in the band, or an instrument under Solo. Allow the camera when the browser asks.",
-    "Lift your hands. When you see their glow on the picture, you can play.",
-    "The first time, Unstruck asks you to tap each finger three times. That takes 20 seconds, and gentle taps count afterwards.",
+    "The first time you play, four checks turn green one after the other: camera, light, sound, and your hands. If one does not, it says what to do.",
+    "For your hands, tap each finger three times. That takes 20 seconds, and gentle taps count afterwards.",
+    "In a new room or with another camera, do it again: More, Advanced, “Check setup”.",
   ], go: ["learn", "Try the three moves"] },
+  { id: "screen", group: "First steps", title: "The playing screen", steps: [
+    "While you play you see only the instrument and your hands, and yourself small in the corner. Move the mouse and the buttons come back.",
+    "The string, key or drum under each finger lights up before you touch it, and moves when you hit it. If you miss, a small cross shows where you were, and a dotted line where to go.",
+    "Without the mouse: hold a finger on the ring at the top right for one second. A menu opens. Hold a finger on a button there to press it.",
+    "Want to see yourself big, behind the instrument? Turn on “Big camera picture” under More.",
+  ], lesson: ["piano-play", "piano"] },
   { id: "power", group: "First steps", title: "On and off", steps: [
     "The On switch is at the top right while you play. The key O does the same.",
     "Off stops the sound, saves a running recording and turns the camera off. Your camera light goes out.",
@@ -72,7 +78,7 @@ const topics = [
     "Sweep a hand across a string to play it. Each place along the string is another note.",
   ] },
   { id: "band", group: "Do more", title: "Play with the band", lesson: ["drums-play", "drums"], steps: [
-    "On the start screen choose Band and point at a member to see who it is. Click to take that place.",
+    "On the start screen press “Join the band” and point at a member to see who it is. Click to take that place.",
     "You fly to the stage and the instrument is in front of you. The glowing hands are your own, and the camera shows you small in a corner.",
     "Lift your hands. The band counts to four and starts to play “Lights Up”. It keeps going when you miss a note.",
     "At first, tap any finger when the light lands: you are always in tune. “Real notes” at the bottom lets you play the instrument itself.",
@@ -80,11 +86,11 @@ const topics = [
     "At the end, play it again, slower, or change places.",
   ], go: ["mode-band", "Go to the band"] },
   { id: "learn", group: "Do more", title: "Learn songs", lesson: ["piano-play", "piano"], steps: [
-    "On the start screen choose Learn, then an instrument and a song.",
+    "On the start screen press “Learn a song”, then choose an instrument and a song.",
     "Play where the light lands. “Just tap” plays the right note for any finger. “Waits for me” stops until you have the right note, so take your time. If you are stuck, it plays the note and says which finger to use.",
     "Press Listen to hear and see the song first. Speed makes it slower.",
     "Then the song runs slowly, and faster when you are ready. It goes on by itself while your hands are in the picture. If it is too fast, it slows down.",
-    "At the end you get up to three stars, and one button to practice the part that was hardest.",
+    "At the end you get up to three stars and one tip. Then choose “Play again” or “Next song”, with the mouse or by holding a finger on it.",
   ], go: ["mode-learn", "Open Learn"] },
   { id: "record", group: "Do more", title: "Record yourself", steps: [
     "Press Record and play. The microphone button beside it decides if your voice is recorded too.",
@@ -92,13 +98,19 @@ const topics = [
     "Press “Add layer” to put more on top, Undo to take the last layer away, and Stop loop to end.",
     "Find everything on the start screen under Recordings. Listen, rename, download or delete it there.",
   ], tip: "Background noise is taken out of your voice. Use headphones, so the microphone does not hear the instruments twice.", lesson: ["complete", "guitar"], go: ["mode-recordings", "Open Recordings"] },
+  { id: "share", group: "Do more", title: "Make a short video", steps: [
+    "Press the camera button, or V, and play. Press it again to stop. The film is saved under Recordings.",
+    "Open Recordings on the start screen and press “Short video”.",
+    "Choose Tall for Reels and Shorts, or Wide for YouTube. Unstruck picks the liveliest part, and you can drag to another one.",
+    "Change the title if you like and press “Save video”. The file is in your downloads, ready to upload.",
+  ], tip: "Unstruck posts nothing by itself. You decide where the video goes.", lesson: ["complete", "guitar"], go: ["mode-recordings", "Open Recordings"] },
   { id: "stage", group: "Do more", title: "Play live", lesson: ["metal-play", "metal"], steps: [
     "Press Stage while you play. “Add” saves the instrument, sound, key, tempo and color as one song of your set list.",
     "A page pedal, or the keys PgUp and PgDn, goes from song to song.",
     "“Open audience screen” makes a clean picture for a projector or OBS, without any buttons.",
-    "“Film a video” saves picture and sound under Recordings.",
+    "The camera button in the bar, or the key V, films picture and sound.",
     "Do a sound check before the show. If a sound ever gets stuck, press X.",
-  ], go: ["mode-stage", "Open Solo"] },
+  ], go: ["mode-stage", "Open Play"] },
   { id: "account", group: "Do more", title: "Your secret riff", steps: [
     "You can play without logging in. Press “Log in” at the top right when you want your own place.",
     "Pluck any four of the six strings, then the same four again. That is your riff. Click the strings, press 1 to 6, or choose “Use my hand” and pinch in front of the camera.",
@@ -108,8 +120,9 @@ const topics = [
   { id: "help", group: "Do more", title: "If it does not work", steps: [
     "Notes are missed: add light in front of you, move a little closer, and keep both hands inside the picture.",
     "Sound comes late: use a cable or the computer’s speakers instead of Bluetooth, and close other programs.",
+    "The picture is not smooth: Unstruck makes it simpler by itself after a moment. Turn on Smooth mode under More to have it from the start, and close other programs.",
     "Taps or pinches are not noticed: press C while you play. In 20 seconds Unstruck learns how each of your fingers moves.",
-    "The camera is black: another program is using it. Close video calls, then turn Unstruck on again.",
+    "Something is wrong with the camera, the light or the sound: open More, Advanced, “Check setup”. It finds the problem and says what to do.",
     "Wrong camera: choose another one under More, Advanced.",
   ], lesson: ["lock", "guitar"] },
 ];

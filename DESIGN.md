@@ -12,6 +12,7 @@
 | Background | `#05080F` | Everything behind |
 | Record | `#FF4D5E` | Recording only |
 | Warning | `#FFB547` | Problems and low FPS only |
+| Ready | green | The ticks of the first-start check only |
 
 ## Holograms: 60% blue, 40% white
 
@@ -29,7 +30,7 @@ The guide hands are one joined hand mesh (WebXR generic hand, MIT) bent by its f
 
 Unstruck uses monochrome dark glass over a black-and-white camera feed so the 60/40 blue-and-white holograms remain the focal point. Red means recording and amber means a problem. There is no light-mode toggle.
 
-Controls are clear glass: they blur what is behind them and have a bright edge. Only small pieces do this, because blurring live video costs frames. When the screen stays under 45 FPS for three seconds, the glass turns solid.
+Controls are clear glass: they blur what is behind them and have a bright edge. Only small pieces do this, because blurring live video costs frames. In Smooth mode the glass turns solid. Smooth mode (`src/smooth.js`, decided in `src/pace.js`) goes up one of three steps when more than about one picture in eight is late, or hand tracking takes over 45 ms.
 
 Type is Mona Sans (variable, SIL OFL 1.1), which ships with the app. Large names use its wide, heavy cut; small text is regular width.
 
@@ -44,6 +45,8 @@ Type is Mona Sans (variable, SIL OFL 1.1), which ships with the app. Large names
 
 ## The band
 
+Two bands share the stage and only one is there at a time. `indian-gear.js` builds the instruments and the platform of the Indian band and `indian-players.js` moves its hands; both are loaded when that band is first chosen. Its people have half as many faces in total as the rock band, and its cloth and carpet use the cheapest material.
+
 `src/band/`: `members.js` says who is there, `song.js` is the song as data, `figure.js` loads the people and bends their joints, `gear.js` builds the real instruments, `playing.js` and `player.js` decide how hands move, `stage.js` holds floor, lamps and crowd, `lens.js` is the film camera, `scene.js` puts it together and `band.js` connects it to the page. The stage is rose, violet and blue light on near-black purple. People and instruments have natural colors under stage light. Each member still has one hologram color, and the player gets that color while in that place. The stage behind the player is dimmed and drawn at most 30 times a second, 12 on a slow computer, so hands and instrument stay fast.
 
 ## Secret riff
@@ -52,7 +55,11 @@ Type is Mona Sans (variable, SIL OFL 1.1), which ships with the app. Large names
 
 ## Layout
 
-One window with the camera picture and one bar of glass over its lower edge. The note, a hint or a problem sits in a small pill at the top. Sound, Stage and More float over the right side of the picture, so the picture never changes size while playing. Lessons and calibration open beside the picture. The picture is never cropped, and instruments stay above the bar. While an instrument is open the picture is dimmed so the hologram stands out.
+While somebody plays, the screen holds the instrument, the hands drawn as light and a small camera picture, nothing else (`src/clean-screen.js`). The buttons come back with the mouse. By hand, a ring in the corner opens a menu, and a fingertip held on a button for a second presses it (`src/hold.js`, `src/hand-press.js`). Playing stops while the menu is open, so choosing never makes a sound.
+
+The first start (`src/setup.js`) is one list of four checks beside the whole camera picture. Problems (`src/problems.js`) always have two parts: what is wrong, and what to do.
+
+With **Big camera picture** on, it is one window with the camera picture and one bar of glass over its lower edge. The note, a hint or a problem sits in a small pill at the top. Sound, Stage and More float over the right side of the picture, so the picture never changes size while playing. Lessons and calibration open beside the picture. The picture is never cropped, and instruments stay above the bar. While an instrument is open the picture is dimmed so the hologram stands out.
 
 ## Name and logo
 

@@ -1,7 +1,6 @@
 // Learn: a song on the hologram that waits for the player, or runs in time and says what was early, late or missed.
-import { frequencyOf, chordsInKey, guitarVoicing, powerVoicing } from "./harmony.js";
-import { ensembleLevels } from "./indian-songs.js";
-import { handDrumFingers, handDrums, sitarStrings, strokeNames, swara } from "./indian.js";
+import { chordZoneCount, chordZoneSpan, frequencyOf, chordsInKey, guitarVoicing, powerVoicing } from "./harmony.js";
+import { handDrumFingers, handDrums, sitarStrings, sitarZoneCount, strokeNames, swara } from "./indian.js";
 import { keepDrone } from "./indian-sounds.js";
 import { playNote, silence } from "./audio.js";
 import { cueNote } from "./band/band.js";
@@ -10,7 +9,8 @@ import { celebrate, hush } from "./celebrate.js";
 import { metronomeTick, setMetronome, setTempo, stopLoop, stopRecording } from "./looper.js";
 import { easyNotes } from "./play.js";
 import { fingerDrums } from "./fingers.js";
-import { createPractice, tipFor } from "./practice.js";
+import { clearMisses, showMiss } from "./misses.js";
+import { createPractice, nextStep, tipFor } from "./practice.js";
 import { readPreference, savePreference } from "./preferences.js";
 import { saveStars, starsOf } from "./progress.js";
 import { familyOf, lowestKey, partFor, pathFor } from "./songs.js";
@@ -34,6 +34,8 @@ export const onLeave = (action) => { openPath = action; };
 const audioNow = () => state.audioContext.currentTime;
 const pace = () => 60 / (learn.song.tempo * learn.speed);
 const heard = () => (state.audioContext.outputLatency || state.audioContext.baseLatency || 0);
+// What the player heard at the moment of a movement, on the audio clock.
+export const heardAt = (now) => audioNow() - (performance.now() - now) / 1000 - heard() - cameraDelay();
 
 // Starts one lesson. The instrument has to be open already.
 export function startSong(voice, song) {
@@ -79,6 +81,7 @@ export function begin({ mode = learn.mode, speed = learn.speed, range = learn.ra
   Object.assign(learn, { mode, speed, range, listening, cheers: [], lastStroke: -Infinity, help: null, streak: 0, streakFrom: null });
   learn.run = createPractice({ steps, bar: learn.song.bar, length, mode: listening || learn.song.parts ? "time" : mode === "tap" ? "wait" : mode, secondsPerBeat: pace(), from: range?.from ?? 0, to: range?.to ?? length });
   result.hidden = true;
+  clearMisses();
   learn.startsAt = null;
   learn.shownBeat = (range?.from ?? 0) - (learn.run.mode === "wait" ? 1 : learn.song.bar);
   hideHint();
@@ -115,7 +118,7 @@ function startClock() {
   const family = familyOf(learn.voice);
   if (song.parts || song.ensemble) {
     playBand(add, inside, beat);
-    if (song.ensemble) add(run.from - song.bar, () => keepDrone("sitar", learn.startsAt + (run.to - run.from) * beat - 6));
+    if (song.ensemble || song.drone) add(run.from - song.bar, () => keepDrone("sitar", learn.startsAt + (run.to - run.from) * beat - 6));
   }
   else if (song.kind === "basic" || (!song.melody.length && family !== "chords")) for (let at = run.from; at < run.to; at += 1) add(at, (when) => metronomeTick(Math.round(at) % song.bar, when));
   else {
@@ -186,14 +189,14 @@ function playBand(add, inside, beat) {
       if (!inside(from)) continue;
       add(from, (at) => {
         const settings = { quiet: true, duration: length * beat * 1.02 };
-        const level = (levels[voice] ?? ensembleLevels[voice]) * (from % 1 ? 0.8 : 1);
+        const level = levels[voice] * (from % 1 ? 0.8 : 1);
         if (familyOf(voice) === "drums") playNote(200, voice, true, level, id, at, { ...settings, sound: voice === "drums" ? "studio" : "classic" });
         else if (voice === "sitar") playNote(frequencyOf(id), voice, true, level, null, at, { quiet: true, string: 3, sound: "classic", duration: Math.max(1.4, length * beat * 1.3) });
         else if (voice === "harmonium") playNote(frequencyOf(id), voice, true, level, null, at, { ...settings, sound: "soft" });
         else if (voice === "piano" || voice === "synth") playNote(frequencyOf(id), voice, true, level, null, at, settings);
         else if (voice === "bass") playNote(frequencyOf(28 + (chords[id].root - 4 + 12) % 12), voice, true, level, null, at, { ...settings, sound: "finger" });
         else (voice === "metal" ? powerVoicing : guitarVoicing)(chords[id]).forEach((midi, index) => { if (midi !== null) playNote(frequencyOf(midi), voice, true, level, null, at + index * 0.011, { ...settings, string: index }); });
-        if (song.parts) cueNote(voice, id, 0.8, performance.now() + Math.max(0, (at + heard() - audioNow()) * 1000));
+        if (song.parts) cueNote(voice, id, 0.8, performance.now() + Math.max(0, (at + heard() - audioNow()) * 1000), from);
       });
     }
   }
@@ -246,16 +249,38 @@ function played({ id, now, point, force = 1 }) {
     learn.lastStroke = now;
     if (same) return;
   }
-  const at = audioNow() - (performance.now() - now) / 1000 - heard() - cameraDelay();
+  const at = heardAt(now);
   const judged = learn.run.play(id, at);
   if (id === null) for (const note of judged?.group ?? (learn.run.mode === "time" ? learn.run.around(at) : [])) soundOut(note, audioNow(), Math.min(1.15, 0.45 + force * 0.6));
   if (id === null && judged && learn.run.mode === "wait") singAlong(judged.note.beat);
   if (!judged) return;
+  if (judged.verdict === "wrong") showWhere(judged.note.id, point, now);
   if (judged.verdict !== "wrong") { Object.assign(learn, { streak: 0, streakFrom: null }); if (learn.help?.shown) hideHint(); }
   const names = { good: learn.run.mode === "wait" ? "Good" : Math.abs(judged.offset) < 0.05 ? "Perfect" : "Good", early: "Early", late: "Late", wrong: `Try ${nameOf(judged.note.id)}` };
   cheer(names[judged.verdict], judged.verdict, now, point);
   updateBar();
   if (learn.run.done && !learn.song.parts) finishSoon();
+}
+
+// Where the note was, seen from where the player's hand came down.
+function showWhere(id, point, now) {
+  const hologram = state.instrumentHologram;
+  const family = familyOf(learn.voice);
+  if (!hologram) return;
+  if (family === "keys") showMiss(point, hologram.getKeyTargets()[id - lowestKey]?.point, now);
+  else if (family === "drums") showMiss(point, hologram.getDrumTargets().find((target) => target.id === id)?.point, now);
+  else {
+    // The strumming hand was right. It is the other hand that has to move along the neck.
+    const strings = hologram.getStringSegments();
+    if (!strings.length || state.chordZone === null) return;
+    const [{ start, end }, last] = [strings[0], strings.at(-1)];
+    const [from, to] = chordZoneSpan;
+    const place = (zone) => {
+      const share = from + (to - from) * (zone + 0.5) / (learn.voice === "sitar" ? sitarZoneCount : chordZoneCount);
+      return { x: (start.x + last.start.x) / 2 + ((end.x + last.end.x) - (start.x + last.start.x)) / 2 * share, y: (start.y + last.start.y) / 2 + ((end.y + last.end.y) - (start.y + last.start.y)) / 2 * share };
+    };
+    showMiss(place(state.chordZone), place(id), now);
+  }
 }
 
 // Chords or drums alone are not a song yet. In "Just tap" every tap also brings the piece of the tune up to the next one.
@@ -318,7 +343,7 @@ export function updateLearn(now) {
   if (missed.length) {
     learn.streakFrom ??= missed[0].beat;
     learn.streak += missed.length;
-    if (learn.streak >= 4 && !learn.song.parts && !run.done && state.trackedHands.length) { easeOff(); return; }
+    if (learn.streak >= 4 && !learn.song.parts && !run.done && state.trackedHands.length && !state.pointing) { easeOff(); return; }
   }
   updateBar();
   if (run.done && learn.shownBeat >= (learn.song.parts ? run.to - 2 : 0) || learn.shownBeat > run.to) finishSoon();
@@ -355,27 +380,30 @@ function finish() {
   const words = [[good, "on time"], [early, "early"], [late, "late"], [missed, "missed"]].filter(([count]) => count).map(([count, name]) => `${count} ${name}`);
   result.querySelector(".tally").textContent = mode === "tap" ? "A whole song, from the first note to the last" : mode === "wait" ? `${Math.round(outcome.score * 100)}% right the first time` : words.join(" · ");
   result.querySelector(".tip").textContent = mode === "tap" ? "Now find the notes yourself. The song waits for each one." : tipFor(familyOf(voice), outcome, mode);
-  // One clear next step, chosen from how it went.
-  const actions = [];
-  if (range) actions.push(outcome.score >= 0.8 ? ["Back to the whole song", () => begin({ range: null, speed: range.eased ? speed : 1 })] : ["Once more", () => begin()], ["Whole song", () => begin({ range: null, speed: range.eased ? speed : 1 })]);
-  else {
-    if (outcome.hard) actions.push(["Practice the hard part", () => begin({ range: outcome.hard, speed: mode === "time" ? Math.min(speed, 0.75) : speed })]);
-    if (mode === "tap") actions.push(["Play the real notes", () => begin({ mode: "wait" })]);
-    else if (mode === "wait") actions.push(["Play it in time", () => begin({ mode: "time", speed: 0.75 })]);
-    else if (speed < 1 && outcome.score >= 0.65) actions.push(["Full speed", () => begin({ speed: 1 })]);
-    else if (following && outcome.score >= 0.65) actions.push([`Next: ${following.title}`, () => startSong(voice, following)]);
-    actions.push(["Again", () => begin()]);
-  }
-  const seen = new Set();
-  const [first, second] = actions.filter(([label]) => !seen.has(label) && seen.add(label));
-  [[result.querySelector(".primary-button"), first], [result.querySelector(".second"), second]].forEach(([button, action]) => {
-    button.hidden = !action;
-    if (action) { button.textContent = action[0]; button.onclick = action[1]; }
-  });
-  goOnByItself(first);
+  // Always the same two buttons. "Play again" already takes the next small step, and says which one it is.
+  const step = nextStep({ mode, speed, range, score: outcome.score, hard: outcome.hard });
+  const again = { label: range ? step.whole ? "Whole song" : "Once more" : "Play again", note: step.note, act: () => begin(step.begin) };
+  const next = range && !step.whole ? { label: "Whole song", note: "", act: () => begin({ range: null, speed: range.eased ? speed : 1 }) }
+    : following ? { label: "Next song", note: following.title, act: () => startSong(voice, following) } : null;
+  offer(again, next, step.done && next ? "next" : "again");
   if (!range && outcome.score >= 0.65) celebrate(outcome.score >= 0.85 ? "crowd" : "few");
   result.hidden = false;
-  result.querySelector(".primary-button").focus({ preventScroll: true });
+  result.querySelector(".is-best").focus({ preventScroll: true });
+}
+
+// best: the button that is lit, and that the song goes on with by itself.
+function offer(again, next, best, goesOn = true) {
+  const buttons = { again: result.querySelector(".again"), next: result.querySelector(".next") };
+  for (const [name, choice] of Object.entries({ again, next })) {
+    const button = buttons[name];
+    button.hidden = !choice;
+    button.className = `${name} ${name === best ? "primary-button is-best" : "ghost-button"}`;
+    if (!choice) continue;
+    button.querySelector("strong").textContent = choice.label;
+    button.querySelector("small").textContent = choice.note ?? "";
+    button.onclick = choice.act;
+  }
+  goOnByItself(goesOn ? { again, next }[best].act : null);
 }
 
 // The song waits, then runs slowly, then faster. The player stands in front of the camera, so the next step comes without a click.
@@ -385,22 +413,23 @@ const goOnAfter = 6000;
 function stayHere() {
   window.clearInterval(countdown);
   countdown = null;
-  result.querySelector(".primary-button").style.removeProperty("--filled");
+  result.querySelector(".is-best")?.style.removeProperty("--filled");
 }
 function goOnByItself(action) {
   stayHere();
   if (!action) return;
-  const button = result.querySelector(".primary-button");
+  const button = result.querySelector(".is-best");
   const { run } = learn;
   let left = goOnAfter;
   countdown = window.setInterval(() => {
     if (learn.run !== run || result.hidden || state.poweredOff) { stayHere(); return; }
-    if (!state.trackedHands.length || document.hidden) return;
+    // A finger on a button is choosing for itself.
+    if (!state.trackedHands.length || document.hidden || result.querySelector(".is-held")) return;
     left -= 100;
     button.style.setProperty("--filled", String(1 - left / goOnAfter));
     if (left > 0) return;
     stayHere();
-    action[1]();
+    action();
   }, 100);
 }
 
@@ -415,13 +444,12 @@ function takeBow({ stars, tally, score }) {
   row.setAttribute("aria-label", `${Math.max(1, stars)} of 3 stars`);
   result.querySelector(".tally").textContent = free ? learn.song.title : `${good + early + late} of ${good + early + late + missed} notes with the band`;
   result.querySelector(".tip").textContent = free ? "Try another place in the band." : tipFor(familyOf(learn.voice), { tally, score }, "time");
-  const [again, slower, leave] = [".primary-button", ".second", ".songs"].map((name) => result.querySelector(name));
-  Object.assign(again, { hidden: false, textContent: "Play it again", onclick: () => begin() });
-  Object.assign(slower, learn.mode === "tap" && !free ? { hidden: false, textContent: "Now the real notes", onclick: () => begin({ mode: "time" }) } : { hidden: learn.speed < 1, textContent: "Play it slower", onclick: () => begin({ speed: 0.75 }) });
-  leave.textContent = "Change places";
+  const real = learn.mode === "tap" && !free;
+  offer({ label: "Play again", act: () => begin() }, real ? { label: "Real notes", note: "Play the instrument itself", act: () => begin({ mode: "time" }) } : learn.speed < 1 ? null : { label: "Play slower", note: "", act: () => begin({ speed: 0.75 }) }, "again", false);
+  result.querySelector(".songs").textContent = "Change places";
   celebrate(free || stars >= 2 ? "crowd" : "few");
   result.hidden = false;
-  again.focus({ preventScroll: true });
+  result.querySelector(".is-best").focus({ preventScroll: true });
 }
 
 function updateBar() {

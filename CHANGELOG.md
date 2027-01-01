@@ -2,6 +2,35 @@
 
 All notable changes to Unstruck are documented in this file.
 
+## [1.6.0] - 2027-01-01
+
+### Added
+- **Daily practice** under Learn: five minutes for all ten fingers, one by one. A ring closes on the finger that is next. At the end every finger shows how often it was in time, which one is getting better, and how many days in a row you practiced. The two weakest fingers get a round of their own, and the speed follows how well it goes.
+- **Nine more songs,** all traditional or in the public domain: Mary Had a Little Lamb, London Bridge, Frère Jacques, Row Row Row Your Boat, Happy Birthday, When the Saints, Silent Night, Auld Lang Syne and Greensleeves. Songs are sorted from easy to hard, and the beat on drums gets busier with the level.
+- **The Indian band:** four players sit on a carpet with a real sitar, tabla, dholak and harmonium and play "Sangat". Choose **Rock band** or **Indian band** on the start screen, take a place and play along. The choice is remembered. Only the chosen band is loaded and drawn.
+- **Short video:** turn a film into a video that is ready to upload, tall (1080 x 1920) for Reels and Shorts or wide (1920 x 1080) for YouTube, up to three minutes, with a title. Unstruck picks the liveliest part, and you can drag to another one. The file goes to your downloads; nothing is posted.
+- **Film with one press:** a camera button beside Record and in every song, or the key `V`. A dot on Recordings shows that a new film is there.
+- **First-start check:** camera, light, sound and **Fit my hands**, each with a green tick when it is fine. Again at any time under More, Advanced, **Check setup**.
+- **Clear problem messages:** too dark, too close, too far, another app is using the camera, the picture is black, no hands in the picture. Each says what to do.
+- **Play now** on the start screen opens the last instrument. Learn, Band and Recordings are below it, and every instrument has a picture, Western and Indian in two groups.
+- **A clean playing screen:** only the instrument, your hands and a small camera picture. The buttons come back when the mouse moves. **Big camera picture** under More brings the old view back.
+- **Buttons by hand:** hold a finger on a button for a second. The ring at the top right opens the menu.
+- **Misses are shown:** a small cross where the finger was and a dotted line to where it should go. Drums and strings light up before the hit.
+- **After a song:** stars, one tip, and **Play again** or **Next song**.
+- **Smooth mode** (under More). When pictures arrive late or hand tracking gets slow, Unstruck draws a simpler picture by itself, in three steps, usually within two seconds. Hands and sound are never lowered. The step is remembered for a day, then one step better is tried. The switch turns it on or off by hand.
+
+### Changed
+- The stage floor is drawn with less work.
+- Filming draws half as many pictures, so it takes less from playing. Short videos are made afterwards, with the camera and hand tracking off.
+- Downloaded MP4 films are ordinary MP4 files that say how long they are, so more apps and players accept them.
+
+### Fixed
+- Hand tracking gets ready on the start screen too. Before, its first picture could freeze the screen for seconds while somebody had just started to play.
+- Players no longer turn with a small jump on every second beat.
+- Opening the first instrument no longer makes the picture stand still. Its graphics are made on the start screen, before hand tracking starts using the same graphics chip.
+- The band stage and the other instruments are prepared a little at a time.
+- The holograms and the labels use fewer pixels on very sharp screens.
+
 ## [1.5.0] - 2026-12-31
 
 ### Added
@@ -10,11 +39,6 @@ All notable changes to Unstruck are documented in this file.
 - **Just tap:** the very first song on an instrument, and the first show with the band, are played with any finger. Every tap plays the note that comes next, so nobody can play a wrong one. After that come the real notes.
 - **How**, beside the song and beside the sounds, opens the page about the instrument in front of you. The guide starts with "Your first song".
 - A note when a hand is too far away or partly outside the picture, and **Hand to sound** under Stats.
-
-### Added: apps to download
-- **Unstruck as an app** for Mac, Windows and Linux, with nothing else to install. See the [download page](https://venkatdanush18.github.io/unstruck/download.html).
-- **Bring Work Over from Browser** in the Mac app copies recordings, stars, the set list and setups from the old browser copy.
-- A [guide](docs/GUIDE.md) with every key and setting, and new project pages.
 
 ### Added: Indian instruments
 - **Four Indian instruments:** Dholak, Tabla, Sitar and Harmonium, each with its own hologram, sound, touch lights and guide topic. Keys `7` to `9` open the first three.

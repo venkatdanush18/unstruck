@@ -6,7 +6,6 @@ const screenVertex = "varying vec2 vUv; void main() { vUv = uv; gl_Position = ve
 export function createLens(renderer) {
   const target = (samples = 0) => new THREE.WebGLRenderTarget(1, 1, { samples, depthBuffer: samples > 0, type: THREE.HalfFloatType });
   const sharp = target(4);
-  let simple = false;
   const [near, nearSwap, far, farSwap] = [target(), target(), target(), target()];
   const screen = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
   screen.frustumCulled = false;
@@ -47,9 +46,25 @@ export function createLens(renderer) {
     draw(blur, into);
   };
   return {
-    simplify() { this.smooth(0); simple = true; },
+    // Everything the first picture needs, made a little at a time while the page keeps moving. All at once it is a second of standstill.
+    async prepare(scene, camera, lit = scene) {
+      const pause = () => new Promise((resolve) => { window.setTimeout(resolve, 0); });
+      renderer.debug.checkShaderErrors = false;
+      renderer.setRenderTarget(sharp);
+      const compiled = renderer.compileAsync(scene, camera, lit);
+      renderer.setRenderTarget(null);
+      // A driver that never answers must not keep the band off the stage.
+      await Promise.race([compiled, new Promise((resolve) => { window.setTimeout(resolve, 8000); })]);
+      const textures = new Set();
+      scene.traverse(({ material }) => { for (const one of [material].flat()) for (const value of Object.values(one ?? {})) if (value?.isTexture && value.image) textures.add(value); });
+      let since = performance.now();
+      for (const texture of textures) {
+        renderer.initTexture(texture);
+        if (performance.now() - since > 10) { await pause(); since = performance.now(); }
+      }
+    },
     // How often each edge is looked at. Fewer behind a player, where the stage is dimmed.
-    smooth(samples) { if (simple || sharp.samples === samples) return; sharp.samples = samples; sharp.dispose(); },
+    smooth(samples) { if (sharp.samples === samples) return; sharp.samples = samples; sharp.dispose(); },
     resize(width, height) {
       sharp.setSize(width, height);
       for (const [image, share] of [[near, 4], [nearSwap, 4], [far, 14], [farSwap, 14]]) image.setSize(Math.max(1, Math.round(width / share)), Math.max(1, Math.round(height / share)));

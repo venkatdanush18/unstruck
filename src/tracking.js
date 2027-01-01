@@ -17,8 +17,11 @@ import { drawLearn } from "./learn-view.js";
 import { showAudience } from "./audience.js";
 import { drawMeters } from "./meters.js";
 import { restHands } from "./play.js";
-import { drawBand, inBand } from "./band/band.js";
+import { drawBand } from "./band/band.js";
+import { drawnHands, readButtons } from "./clean-screen.js";
 import { drawString } from "./strings.js";
+import { smoothLevel } from "./smooth.js";
+import { updateDaily } from "./daily.js";
 import { startTracker } from "./tracker.js";
 import { measureView, moveWithCamera, pointFromLandmark, px, view } from "./view.js";
 
@@ -32,7 +35,7 @@ export function resizeCanvas() {
   const before = { ...view.camera };
   measureView();
   const { left, top, width, height } = view.field;
-  state.frameScale = Math.min(window.devicePixelRatio || 1, 2);
+  state.frameScale = Math.min(window.devicePixelRatio || 1, [2, 1.5, 1.25, 1][smoothLevel]);
   canvas.width = Math.round(width * state.frameScale);
   canvas.height = Math.round(height * state.frameScale);
   // Drawing uses page positions, so shift them to the canvas corner.
@@ -84,7 +87,7 @@ function filtersFor(id) {
   return bank;
 }
 
-function readHands(result, now, elapsed) {
+export function readHands(result, now, elapsed) {
   const previous = new Map([...lastSeen].filter(([, hand]) => now - hand.seenAt < rememberHandFor && !hand.pinched));
   for (const hand of state.trackedHands) previous.set(hand.id, hand);
   const landmarksList = result.landmarks || [];
@@ -146,8 +149,8 @@ let bodyWorks = true;
 // `at` is when the camera picture was taken up, not when its result arrived, so speeds are right however long tracking takes.
 const handlers = {
   hands(result, at, milliseconds) {
-    // The login reads the hand by itself.
-    if (state.handListener) { state.handListener(result); return; }
+    // The login and the setup check read the hands by themselves.
+    if (state.handListener) { state.handListener(result, at); return; }
     if (state.poweredOff || state.atHome) return;
     const elapsed = at - state.lastTrackedAt;
     state.lastTrackedAt = at;
@@ -156,6 +159,7 @@ const handlers = {
       const hands = readHands(result, at, elapsed);
       document.body.classList.toggle("has-hands", hands.length > 0);
       collectCalibrationFrame(result.landmarks || [], hands, at);
+      readButtons(hands, at);
       updateGestureState(hands, at);
       failures = 0;
       clearAlert("tracking");
@@ -203,7 +207,7 @@ export function drawFrame(now) {
     if (video.currentTime !== state.lastVideoTime) {
       // The shoulders only place the instrument, and they barely move. Looking for them on every other picture took time away from the hands.
       const settled = state.bodyPose && state.trackedHands.length > 0;
-      const wantBody = bodyWorks && now - state.lastPoseDetectionAt >= (settled ? 190 : 66);
+      const wantBody = bodyWorks && now - state.lastPoseDetectionAt >= (settled ? (smoothLevel > 1 ? 400 : 190) : 66);
       const at = pictureTime(now);
       if (state.landmarker.offer(video, at, wantBody)) {
         lastOffered = at;
@@ -219,8 +223,9 @@ export function drawFrame(now) {
   context.clearRect(left, top, width, height);
   drawMeters(now);
   drawBand(now);
-  if (state.instrumentHologram) state.instrumentHologram.setHands(inBand() ? state.trackedHands : [], view.camera);
-  if (state.instrumentHologram && (state.academyMode ? academyPracticeUsesField() : isInstrumentMode())) {
+  if (state.instrumentHologram) state.instrumentHologram.setHands(drawnHands() ? state.trackedHands : [], view.camera);
+  if (state.daily) updateDaily(now);
+  else if (state.instrumentHologram && (state.academyMode ? academyPracticeUsesField() : isInstrumentMode())) {
     state.instrumentHologram.render(now);
     // Taken before the labels are drawn: the audience sees the player and the hologram, not the help.
     showAudience();

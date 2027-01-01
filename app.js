@@ -15,12 +15,14 @@ import { handleKeyDown, releaseSwitchKey, toggleAcademy, toggleCalibration } fro
 import { connectColors } from "./src/color-picker.js";
 import { connectCelebration } from "./src/celebrate.js";
 import { closeGuide, connectGuide, guideFor, openGuide } from "./src/guide.js";
-import { connectBand, joinFlight } from "./src/band/band.js";
-import { bandSong } from "./src/band/song.js";
+import { connectCleanScreen } from "./src/clean-screen.js";
+import { connectBand, joinFlight, songOf } from "./src/band/band.js";
+import { connectClip } from "./src/clip.js";
 import { connectLibrary, drawRecordings, stopRecordingPlayback } from "./src/library.js";
 import { connectVoice } from "./src/voice.js";
 import { connectLaunch, launchInstrument, launchMode, setLaunchMode, showLaunchInstrument, startLaunchPreview } from "./src/launch.js";
-import { connectLearn, onLeave } from "./src/learn.js";
+import { connectDaily } from "./src/daily.js";
+import { begin, connectLearn, onLeave } from "./src/learn.js";
 import {
   clearRecordedTake, setMetronome, setTempo, startRecording, stopRecording, toggleLoop,
   undoLayer, updateRecordingUI, updateTempoUI,
@@ -31,7 +33,9 @@ import { connectLogin } from "./src/account/login.js";
 import { connectMotion } from "./src/motion.js";
 import { restHands } from "./src/play.js";
 import { savePreference } from "./src/preferences.js";
-import { closeLessons, connectPower, ensureClapDetection, goHome, returnToAirStrings, startStage, switchMode } from "./src/session.js";
+import { connectSmooth } from "./src/smooth.js";
+import { closeLessons, connectPower, ensureClapDetection, goHome, prepareStage, returnToAirStrings, startStage, switchMode } from "./src/session.js";
+import { runSetup } from "./src/setup.js";
 import { exportSetups, importSetups, loadPerformanceSetup, refreshPresetSelect, savePerformanceSetup } from "./src/setups.js";
 import { connectStage, firstVoice, openSong } from "./src/stage.js";
 import { state } from "./src/state.js";
@@ -58,18 +62,21 @@ onClick("#launch-set-button", async (event) => {
   if (state.stageStarted && !state.atHome) openSong(0);
 });
 connectLibrary();
+connectClip();
 const joinButton = document.querySelector("#launch-join-button");
 connectBand((voice) => {
   if (state.stageStarting) return;
-  startStage(voice, joinButton, { ...bandSong, arriving: joinFlight(voice) });
+  startStage(voice, joinButton, { ...songOf(voice), arrive: () => joinFlight(voice) });
 });
 connectMotion();
 connectLogin();
 connectLaunch((voice, song, button) => startStage(voice, button, song), drawRecordings, stopRecordingPlayback);
 connectLearn();
 onLeave(goHome);
+connectDaily(goHome);
 connectStage();
 connectPower();
+connectCleanScreen({ home: goHome, again: () => begin(), listen: () => begin({ listening: true }), how: () => openGuide(guideFor(state.activeMode)) });
 connectVoice();
 connectCelebration();
 connectColors();
@@ -140,6 +147,7 @@ onClick(guidePanel, (event) => { if (event.target === guidePanel) closeGuide(); 
 onClick(diagnosticsButton, toggleDiagnostics);
 onClick(calibrationButton, toggleCalibration);
 onClick("#calibration-close", closeCalibration);
+onClick("#setup-again-button", () => { toggleToneControls(false); runSetup(); });
 // Another panel takes its place, instead of opening behind it.
 for (const other of ["#sound-button", "#stage-button", "#tone-button"]) document.querySelector(other).addEventListener("click", closeCalibration, true);
 onClick("#calibration-start", beginCalibration);
@@ -168,6 +176,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) restH
 new ResizeObserver(resizeCanvas).observe(playfield);
 watchDevices();
 
+connectSmooth(resizeCanvas);
 resizeCanvas();
 refreshPresetSelect();
 updateTempoUI();
@@ -181,4 +190,7 @@ updateDeck();
 updateAcademyLaunchCopy();
 startLaunchPreview();
 // Load tracking while the player is still reading, so the first gesture works right away. A failure here is retried and reported on start.
-window.setTimeout(() => loadHandTracker().catch(() => {}), 600);
+window.setTimeout(async () => {
+  await Promise.race([prepareStage(), new Promise((resolve) => { window.setTimeout(resolve, 3000); })]);
+  loadHandTracker().catch(() => {});
+}, 400);

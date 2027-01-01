@@ -48,7 +48,7 @@ const parts = { sitar: readTune(parts24), harmonium: readTune(longNotes), tabla:
 const band = { sitar: parts.sitar, harmonium: parts.harmonium, tabla: readTheka(keherwa, 24), dholak: readTheka(`-:32 ${repeat(quickBeat, 16)}`, 1, "dholak") };
 const sangat = entry("song", "sangat", "Sangat, the band song", "Sitar, harmonium, tabla and dholak, and you are one of them.", { lead: parts, ensemble: band, tempo: 96 });
 // The same song for a stage, in the shape of bandSong (src/band/song.js).
-export const sangatShow = { id: "sangat", title: "Sangat", by: "Unstruck", kind: "band", scale: "bhupali", tempo: 96, bar: 4, melody: [], harmony: [], length: 96, parts, band };
+export const sangatShow = { id: "sangat", title: "Sangat", by: "Unstruck", kind: "band", scale: "bhupali", tempo: 96, bar: 4, drone: true, melody: [], harmony: [], length: 96, parts, band };
 export const ensembleLevels = { sitar: 0.5, harmonium: 0.5, tabla: 0.62, dholak: 0.5 };
 
 export function indianPath(voice, songs) {

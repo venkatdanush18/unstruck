@@ -1,7 +1,9 @@
 // Frame rate, tracking time and light level. The panel is optional; the low-light warning is always on.
-import { slowBand } from "./band/band.js";
 import { clearAlert, setAlert } from "./alerts.js";
 import { diagnosticsButton, diagnosticsPanel, video } from "./dom.js";
+import { reconnectCamera } from "./devices.js";
+import { lightSays, pictureIsBlack, placeSays } from "./problems.js";
+import { keepPace } from "./smooth.js";
 import { state } from "./state.js";
 
 const probe = Object.assign(document.createElement("canvas"), { width: 32, height: 18 });
@@ -9,7 +11,6 @@ const probeContext = probe.getContext("2d", { willReadFrequently: true });
 // The latest numbers, also used by the sound check.
 export const health = { fps: 0, trackingFps: 0, trackingTime: 0, light: null, latency: 0 };
 const totals = { frames: 0, tracked: 0, trackingTime: 0, since: 0 };
-let slowSeconds = 0;
 let darkSeconds = 0;
 
 export function toggleDiagnostics() {
@@ -18,9 +19,9 @@ export function toggleDiagnostics() {
 }
 
 // Average brightness of the camera picture, 0-255.
-function readLight() {
-  if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return null;
-  probeContext.drawImage(video, 0, 0, probe.width, probe.height);
+export function readLight(picture = video) {
+  if (picture.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return null;
+  probeContext.drawImage(picture, 0, 0, probe.width, probe.height);
   const { data } = probeContext.getImageData(0, 0, probe.width, probe.height);
   let sum = 0;
   for (let index = 0; index < data.length; index += 4) sum += data[index] * 0.2126 + data[index + 1] * 0.7152 + data[index + 2] * 0.0722;
@@ -28,15 +29,37 @@ function readLight() {
 }
 
 // Says what the camera cannot see, before the player wonders why notes are missing. Only after two seconds, and one thing at a time.
-const outside = ({ x, y }) => x < -0.01 || x > 1.01 || y < -0.01 || y > 1.01;
 let trouble = { what: null, seconds: 0 };
 function watchFrame() {
-  const hands = state.trackedHands.filter(({ landmarks }) => landmarks);
-  const what = hands.some(({ palmSpanNorm }) => palmSpanNorm < 0.036) ? "far"
-    : hands.some(({ landmarks }) => [4, 8, 12, 16, 20].filter((tip) => outside(landmarks[tip])).length >= 2) ? "edge" : null;
+  const says = state.fitting ? null : placeSays(state.trackedHands.filter(({ landmarks }) => landmarks));
+  const what = says?.what ?? null;
   trouble = { what, seconds: what && what === trouble.what ? trouble.seconds + 1 : 0 };
-  if (trouble.seconds >= 2) setAlert("frame", what === "far" ? "Come a little closer, so the camera can tell your fingers apart." : "Some fingers are outside the picture. Bring your hands closer to the middle.");
+  if (trouble.seconds >= 2) setAlert("frame", says.text);
   else if (!what) clearAlert("frame");
+}
+
+// A camera that another app has taken often keeps its light on and simply sends no new pictures.
+let still = { time: -1, seconds: 0 };
+function watchCamera(light) {
+  const live = state.cameraStream && !state.cameraLost && !state.poweredOff && !document.hidden;
+  still = { time: video.currentTime, seconds: live && video.currentTime === still.time ? still.seconds + 1 : 0 };
+  if (still.seconds >= 3) setAlert("frozen", "The camera has stopped. Close other apps that use it.", "Reconnect", reconnectCamera);
+  else if (!still.seconds) clearAlert("frozen");
+  blackSeconds = live && light !== null && pictureIsBlack(light) ? blackSeconds + 1 : 0;
+  if (blackSeconds >= 3) setAlert("black", "The picture is black. Open the camera’s cover.");
+  else if (!blackSeconds) clearAlert("black");
+}
+let blackSeconds = 0;
+
+// Nobody in the picture, right after an instrument has opened. Once hands have been seen, a break is just a break.
+let unseen = 0;
+let seenIn = null;
+function watchForHands() {
+  const place = `${state.activeMode}${state.atHome}`;
+  if (state.trackedHands.length) seenIn = place;
+  unseen = seenIn === place || !state.landmarker || state.poweredOff || state.academyMode || state.fitting ? 0 : unseen + 1;
+  if (unseen >= 6) setAlert("nobody", "No hands in the picture. Hold them up in front of the camera.");
+  else clearAlert("nobody");
 }
 
 export function measureTracking(milliseconds) {
@@ -46,6 +69,7 @@ export function measureTracking(milliseconds) {
 
 export function measureFrame(now) {
   totals.frames += 1;
+  keepPace(now, health.trackingTime);
   if (!totals.since) totals.since = now;
   const elapsed = now - totals.since;
   if (elapsed < 1000) return;
@@ -55,20 +79,13 @@ export function measureFrame(now) {
   Object.assign(totals, { frames: 0, tracked: 0, trackingTime: 0, since: now });
 
   const light = readLight();
-  darkSeconds = light !== null && light < 45 ? darkSeconds + 1 : 0;
-  if (darkSeconds >= 3) setAlert("light", "It is too dark to track hands well. Add light in front of you.");
+  darkSeconds = light !== null && light < 45 && !pictureIsBlack(light) ? darkSeconds + 1 : 0;
+  if (darkSeconds >= 3) setAlert("light", lightSays(light).text);
   else if (darkSeconds === 0) clearAlert("light");
 
   watchFrame();
-
-  // On a slow graphics chip, draw holograms with fewer pixels and drop the blur of the glass before letting the frame rate drop.
-  slowSeconds = fps < 45 && !document.hidden && elapsed < 1500 ? slowSeconds + 1 : 0;
-  if (slowSeconds >= 3) {
-    slowSeconds = 0;
-    state.instrumentHologram?.lowerResolution();
-    slowBand();
-    document.body.classList.add("is-saving-power");
-  }
+  watchCamera(light);
+  watchForHands();
 
   const audio = state.audioContext;
   const latency = audio ? ((audio.baseLatency || 0) + (audio.outputLatency || 0)) * 1000 : null;

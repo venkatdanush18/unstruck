@@ -195,8 +195,8 @@ export function updateGestureState(currentHands, now) {
     return;
   }
 
-  // Calibration asks for pinches, so nothing may play or switch while it is open.
-  if (state.calibrationRun || calibrationPanel.classList.contains("is-open")) {
+  // Calibration asks for pinches, and a menu for a finger on a button, so nothing may play or switch while one is open.
+  if (state.calibrationRun || calibrationPanel.classList.contains("is-open") || state.pointing) {
     restHands();
     state.draft = null;
     cancelDrag();

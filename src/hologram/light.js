@@ -168,9 +168,9 @@ export function createProjector(renderer, { air = tint.air, glow = tint.glowLeve
     draw(blur, into);
   };
   return {
-    // For slow graphics chips: drops the smoothing of edges, the most costly step.
-    simplify() {
-      sharp.samples = 0;
+    // How often each edge is looked at. The most costly step, so slow graphics chips do less of it.
+    smooth(samples) {
+      sharp.samples = samples;
       sharp.dispose();
     },
     resize(width, height) {

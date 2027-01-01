@@ -1,21 +1,28 @@
-// The launch screen: Learn or Stage, a live hologram of the chosen instrument, and either its lessons or a Play button.
-import { launchCanvas, launchHow, launchInstrumentButtons, launchVoice } from "./dom.js";
+// The start screen. It opens on "Play now" with the instrument played last. Learn, Band and Recordings are one step away.
+import { launchCanvas, launchInstrumentButtons, launchVoice } from "./dom.js";
 import { showBandHome, showMember, bandMember } from "./band/band.js";
+import { dailyNote } from "./daily.js";
 import { enterLists, spell } from "./motion.js";
 import { readPreference, savePreference } from "./preferences.js";
 import { starsOf } from "./progress.js";
 import { pathFor } from "./songs.js";
-import { instrumentInstructions, instrumentModes, state, voiceNames } from "./state.js";
+import { instrumentModes, state, voiceNames } from "./state.js";
 
 const screen = document.querySelector("#launch-screen");
 const modeButtons = [...document.querySelectorAll("[data-launch-mode]")];
 const [basicList, songList, nextButton, progress] = ["#launch-basics", "#launch-songs", "#launch-next-button", "#launch-progress"].map((id) => document.querySelector(id));
 
+const levelNames = { 1: "Easy", 2: "A little harder", 3: "A challenge" };
+const dailyButton = document.querySelector("#daily-button");
+const dailyNoteCopy = document.querySelector("#daily-note");
+
 let preview = null;
 let running = false;
-let shown = "guitar";
-const modes = ["band", "learn", "stage"];
-let mode = modes.includes(readPreference("unstruck-launch-mode")) ? readPreference("unstruck-launch-mode") : "band";
+const lastKey = "unstruck-last-instrument";
+const lastInstrument = () => { const voice = readPreference(lastKey); return instrumentModes.has(voice) ? voice : "guitar"; };
+export const rememberInstrument = (voice) => savePreference(lastKey, voice);
+let shown = lastInstrument();
+let mode = "stage";
 let openLesson = () => {};
 let onRecordings = () => {};
 let onModeLeft = () => {};
@@ -36,8 +43,9 @@ function drawPath() {
   progress.textContent = total ? `${total} of ${path.length * 3} stars` : "Tap any finger. The song follows you.";
   nextButton.querySelector("[data-start-label]").textContent = total ? `Go on: ${following.title}` : "Play your first song";
   nextButton.onclick = () => openLesson(shown, following, nextButton);
+  dailyNoteCopy.textContent = dailyNote();
   for (const [list, kind] of [[basicList, "basic"], [songList, "song"]]) {
-    list.replaceChildren(...path.filter((entry) => entry.kind === kind).map((entry, index) => {
+    list.replaceChildren(...path.filter((entry) => entry.kind === kind).flatMap((entry, index) => {
       const stars = starsOf(shown, entry.id);
       const button = Object.assign(document.createElement("button"), { type: "button", className: "lesson-row" });
       button.style.setProperty("--at", index);
@@ -45,7 +53,9 @@ function drawPath() {
       button.setAttribute("aria-label", `${entry.title}, ${stars} of 3 stars`);
       button.classList.toggle("is-next", entry === following);
       button.addEventListener("click", () => openLesson(shown, entry, nextButton));
-      return button;
+      // Songs are sorted from easy to hard, and the list says where the next level begins.
+      const level = entry.level !== path.filter((other) => other.kind === kind)[index - 1]?.level && levelNames[entry.level];
+      return level ? [Object.assign(document.createElement("h3"), { textContent: level }), button] : [button];
     }));
   }
 }
@@ -54,7 +64,6 @@ export function showLaunchInstrument(voice) {
   shown = voice;
   launchInstrumentButtons.forEach((button) => button.classList.toggle("is-shown", button.dataset.launchInstrument === voice));
   if (mode !== "band") spell(launchVoice, voiceNames[voice][0] + voiceNames[voice].slice(1).toLowerCase());
-  if (mode !== "band") launchHow.textContent = instrumentInstructions[voice];
   drawPath();
   preview?.showcase(voice);
 }
@@ -62,7 +71,6 @@ export function showLaunchInstrument(voice) {
 export function setLaunchMode(next) {
   mode = next;
   if (screen.dataset.mode === "recordings" && mode !== "recordings") onModeLeft();
-  if (mode !== "recordings") savePreference("unstruck-launch-mode", mode);
   screen.dataset.mode = mode;
   modeButtons.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.launchMode === mode)));
   if (mode === "recordings") onRecordings();
@@ -75,6 +83,7 @@ export function setLaunchMode(next) {
 export function connectLaunch(onLesson, showRecordings, leaveRecordings) {
   document.addEventListener("saves-loaded", () => { if (running) showLaunchInstrument(shown); });
   openLesson = onLesson;
+  dailyButton.addEventListener("click", () => onLesson("piano", { daily: true }, dailyButton));
   onRecordings = showRecordings;
   onModeLeft = leaveRecordings;
   modeButtons.forEach((button) => button.addEventListener("click", () => setLaunchMode(button.dataset.launchMode)));
@@ -82,6 +91,8 @@ export function connectLaunch(onLesson, showRecordings, leaveRecordings) {
     // On stage, looking at an instrument shows it. In Learn that would swap the lessons under the pointer, so there it takes a click.
     for (const event of ["pointerenter", "focus"]) button.addEventListener(event, () => { if (mode === "stage") showLaunchInstrument(button.dataset.launchInstrument); });
   }
+  // Looking along the row on the way to "Play now" must not change what it opens.
+  document.querySelector(".instrument-launch-grid").addEventListener("pointerleave", () => { if (mode === "stage" && running) showLaunchInstrument(lastInstrument()); });
   setLaunchMode(mode);
 }
 
@@ -90,9 +101,10 @@ export async function startLaunchPreview(voice = shown) {
   showLaunchInstrument(instrumentModes.has(voice) ? voice : "guitar");
   if (preview) return;
   try {
-    const { createInstrumentHologram } = await import("../instrument-renderer.js");
+    const { createInstrumentHologram, warmUp } = await import("../instrument-renderer.js");
     if (!running || preview) return;
     preview = await createInstrumentHologram(launchCanvas);
+    warmUp();
     preview.showcase(shown);
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const draw = (now) => {

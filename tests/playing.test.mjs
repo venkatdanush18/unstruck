@@ -33,3 +33,12 @@ test("the pulse follows the backbeat", () => {
   assert.equal(pulse.period, 500);
   assert.ok(Math.abs(pulse.phase(2250) - 0.5) < 1e-9);
 });
+
+test("beats go on counting when the pulse is found again", () => {
+  const pulse = new Pulse(500);
+  pulse.mark(1000);
+  const before = pulse.beats(1990);
+  pulse.mark(2010);
+  assert.ok(Math.abs(pulse.beats(2010) - before) < 0.1);
+  assert.equal(pulse.phase(2010), 0);
+});

@@ -13,6 +13,7 @@ const { clamp } = THREE.MathUtils;
 // Where the strumming hand plays, on the upright model. This point sits on the player's hip.
 const strumY = -0.68;
 const assemblyTime = 1050;
+const pixelLimits = [2.8e6, 1.6e6, 1e6, 0.6e6];
 
 // Building a model takes a moment, so the band, the launch screen, the stage and the Academy share one copy.
 const built = new Map();
@@ -21,9 +22,26 @@ export const modelFor = (mode) => {
   return built.get(mode);
 };
 
+// Builds the other instruments while nothing else is going on, so changing to one does not make the picture stand still.
+let warming = false;
+export function warmUp() {
+  if (warming) return;
+  warming = true;
+  const later = window.requestIdleCallback ?? ((action) => window.setTimeout(action, 200));
+  const next = () => {
+    const mode = Object.keys(builders).find((name) => !built.has(name));
+    if (!mode) return;
+    modelFor(mode);
+    later(next);
+  };
+  later(next);
+}
+
 export async function createInstrumentHologram(canvas, { teaching = false, musical = false } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false, powerPreference: "high-performance" });
   renderer.setClearColor(0x000000, 0);
+  // Asking the graphics driver for its opinion on each shader makes the page wait for it.
+  renderer.debug.checkShaderErrors = false;
   renderer.autoClear = false;
   const projector = createProjector(renderer);
   const scene = new THREE.Scene();
@@ -40,7 +58,7 @@ export async function createInstrumentHologram(canvas, { teaching = false, music
 
   const models = {};
   let currentMode = "guitar";
-  let quality = 1;
+  let detail = 0;
   let frameAt = 0;
   let assembleFrom = null;
   let assembling = false;
@@ -69,25 +87,37 @@ export async function createInstrumentHologram(canvas, { teaching = false, music
   function resize() {
     const width = Math.max(1, canvas.clientWidth || window.innerWidth);
     const height = Math.max(1, canvas.clientHeight || window.innerHeight);
-    // At most about 3.7 million pixels (2560x1440). Beyond that a 4K screen costs more than it shows.
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(3.7e6 / (width * height))) * quality);
+    // Never more pixels than the computer draws in time. Light looks the same with fewer.
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(pixelLimits[detail] / (width * height))));
     renderer.setSize(width, height, false);
     projector.resize(canvas.width, canvas.height);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
   }
 
-  // Called when the frame rate drops. First drops edge smoothing, then halves the resolution in three steps at most.
-  function lowerResolution() {
-    if (quality <= 0.5) return;
-    projector.simplify();
-    quality = Math.max(0.5, quality - 0.17);
+  // Smooth mode. 0 is everything, 3 is the least.
+  function setDetail(level) {
+    if (level === detail) return;
+    detail = level;
+    projector.smooth([4, 2, 0, 0][level]);
+    for (const own of ownHands.values()) own.onlyBones(simpleHands());
     resize();
   }
 
-  function screenToWorld(point) {
+  // Everything the first note needs, made before the player starts: shaders, both kinds of stage light, a hand.
+  async function prepare() {
+    for (const mode of ["guitar", "drums"]) getModel(mode).group.visible = mode === currentMode;
+    const spare = createHand();
+    spare.group.visible = false;
+    scene.add(spare.group);
+    await renderer.compileAsync(scene, camera);
+    projector.render(scene, camera, 0);
+    renderer.setRenderTarget(null);
+    renderer.clear();
+  }
+
+  function screenToWorld(point, rect = canvas.getBoundingClientRect()) {
     const visibleWidth = visibleHeight * camera.aspect;
-    const rect = canvas.getBoundingClientRect();
     return new THREE.Vector2(((point.x - rect.left) / rect.width - 0.5) * visibleWidth, (0.5 - (point.y - rect.top) / rect.height) * visibleHeight);
   }
 
@@ -389,13 +419,18 @@ export async function createInstrumentHologram(canvas, { teaching = false, music
 
   // The player's own hands, drawn as light in front of the instrument. Seen from the front by the camera, shown as from the player's eyes.
   const ownHands = new Map();
+  const simpleHands = () => detail >= 2;
+  // Smaller movements than this cannot be seen, so the hand is not bent again for them.
+  const still = 0.0015 ** 2;
   function setHands(hands, { x, y, width, height }) {
     for (const [id, own] of ownHands) if (!hands.some((hand) => hand.id === id)) own.group.visible = false;
     if (!hands.length) return;
+    const rect = canvas.getBoundingClientRect();
     for (const { id, landmarks } of hands) {
       if (!landmarks) continue;
       if (!ownHands.has(id)) {
-        const made = createHand();
+        const made = createHand(false, { light: true });
+        made.onlyBones(simpleHands());
         scene.add(made.group);
         ownHands.set(id, { ...made, points: Array.from({ length: 21 }, () => new THREE.Vector3()) });
       }
@@ -403,14 +438,17 @@ export async function createInstrumentHologram(canvas, { teaching = false, music
       const fresh = !own.group.visible;
       own.group.visible = true;
       own.values.uTime.value = performance.now() % 1e6;
-      const across = width / canvas.getBoundingClientRect().height * visibleHeight;
+      const across = width / rect.height * visibleHeight;
+      let moved = 0;
       landmarks.forEach((mark, index) => {
         const depth = 1.1 + (mark.z || 0) * across * 0.8;
         const nearer = 1 - depth / camera.position.z;
-        const flat = screenToWorld({ x: x + (1 - mark.x) * width, y: y + mark.y * height });
-        own.points[index].lerp(handSpot.set(flat.x * nearer, flat.y * nearer, depth), fresh ? 1 : 0.6);
+        const flat = screenToWorld({ x: x + (1 - mark.x) * width, y: y + mark.y * height }, rect);
+        handSpot.set(flat.x * nearer, flat.y * nearer, depth);
+        moved = Math.max(moved, handSpot.distanceToSquared(own.points[index]));
+        if (fresh || moved > still) own.points[index].lerp(handSpot, fresh ? 1 : 0.6);
       });
-      own.track(own.points);
+      if (fresh || moved > still) own.track(own.points);
     }
   }
   const handSpot = new THREE.Vector3();
@@ -457,6 +495,6 @@ export async function createInstrumentHologram(canvas, { teaching = false, music
   sizeObserver.observe(canvas);
   return {
     render, setInstrument, setPose, getStringSegments, getKeyTargets, getDrumTargets, hitTest, playKey, holdKeys, releaseKeys, hitDrum, pluckString,
-    setFretting, setWave, setLesson, showHandsOnly, showcase, lowerResolution, raiseNote, renderNotes, setHands, clearNotes, dispose, getInstrument: () => currentMode,
+    setFretting, setWave, setLesson, showHandsOnly, showcase, setDetail, prepare, raiseNote, renderNotes, setHands, clearNotes, dispose, getInstrument: () => currentMode,
   };
 }

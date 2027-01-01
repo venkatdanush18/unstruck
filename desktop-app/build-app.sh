@@ -19,8 +19,9 @@ mkdir -p "$APP_FILES_DIR/docs/images"
 cp "$PROJECT_ROOT/docs/images/unstruck-icon.png" "$APP_FILES_DIR/docs/images/unstruck-icon.png"
 cp -R "$PROJECT_ROOT/src" "$APP_FILES_DIR/src"
 cp -R "$PROJECT_ROOT/vendor" "$APP_FILES_DIR/vendor"
-mkdir -p "$APP_FILES_DIR/public/samples"
+mkdir -p "$APP_FILES_DIR/public/samples" "$APP_FILES_DIR/public/instruments"
 cp -R "$PROJECT_ROOT/public/samples/." "$APP_FILES_DIR/public/samples/"
+cp -R "$PROJECT_ROOT/public/instruments/." "$APP_FILES_DIR/public/instruments/"
 cp "$PROJECT_ROOT/desktop-app/launch-unstruck.sh" "$RESOURCES_DIR/launch-unstruck.sh"
 chmod +x "$RESOURCES_DIR/launch-unstruck.sh"
 
@@ -40,8 +41,8 @@ cat > "$CONTENTS_DIR/Info.plist" <<'PLIST'
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleSignature</key><string>UNST</string>
   <key>CFBundleIconFile</key><string>Unstruck.icns</string>
-  <key>CFBundleVersion</key><string>1.5.0</string>
-  <key>CFBundleShortVersionString</key><string>1.5.0</string>
+  <key>CFBundleVersion</key><string>1.6.0</string>
+  <key>CFBundleShortVersionString</key><string>1.6.0</string>
   <key>LSMinimumSystemVersion</key><string>12.0</string>
 </dict>
 </plist>

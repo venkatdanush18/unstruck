@@ -11,19 +11,24 @@ const toward = (elapsed, half) => 1 - 2 ** (-elapsed / half);
 // The fret of the lowest note of each chord of the key, so the hand goes to other places for other chords.
 const chordFrets = [5, 7, 3, 5, 7, 1, 3];
 
-export function createPlayer(member, figure, glow) {
+// seat: how a player on the floor sits and plays (indian-players.js). Everybody else is worked out here.
+export function createPlayer(member, figure, glow, seat = null) {
   const { voice, hold } = member;
   const group = new THREE.Group();
   group.add(figure.group);
-  const gear = buildInstrument(voice, glow);
   const cues = [];
   const memory = { right: null, left: null };
   const state = { hit: 0, last: -9999, down: true, chord: 2, lookAt: 0 };
   const settle = (hand, goal, elapsed, half) => (memory[hand] ??= goal.clone()).lerp(goal, toward(elapsed, half)).clone();
+  const own = seat?.({ voice, cues, settle, memory }) ?? null;
+  const gear = own ? own.gear : buildInstrument(voice, glow);
   let act;
 
   if (gear) group.add(gear.group);
-  if (voice === "drums") {
+  if (own) {
+    act = own.act;
+    state.note = own.note;
+  } else if (voice === "drums") {
     const sticks = hands.map(() => { const stick = buildStick(); group.add(stick); return stick; });
     const limbs = { right: { last: -9999, pad: "hat", from: "hat" }, left: { last: -9999, pad: "snare", from: "snare" }, foot: { last: -9999 } };
     const handFor = (id) => (id === "snare" || id === "tom" ? "left" : "right");
@@ -153,12 +158,14 @@ export function createPlayer(member, figure, glow) {
 
   const nature = { nod: 0.9 + (member.seat * 7 % 10) / 20, late: (member.seat * 13 % 7) * 0.012 };
   return {
-    group, gear,
+    group, gear, own,
     cue(id, velocity, at) {
       cues.push({ id, velocity, at });
       cues.sort((a, b) => a.at - b.at);
       if (cues.length > 2000) cues.shift();
     },
+    // Leaves the stage: notes that were still to come are forgotten.
+    rest() { cues.length = 0; },
     fret(chord) { state.chord = Number(chord); },
     // Plays every note whose time has come and moves the body. Returns the notes that sounded.
     move(time, elapsed, pulse, calm) {

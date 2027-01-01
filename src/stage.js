@@ -15,6 +15,7 @@ import { sentence } from "./words.js";
 const find = (selector) => document.querySelector(selector);
 const [rows, nameInput, pill, pillCount, pillName, checkList, checkButton, audienceButton, playerButton, filmButton, launchSet] =
   ["#set-rows", "#set-name", "#set-pill", "#set-count", "#set-song", "#check-list", "#check-button", "#audience-button", "#audience-player", "#film-button", "#launch-set-button"].map(find);
+const filmButtons = [...document.querySelectorAll("[data-film]")];
 const key = "unstruck-setlist";
 let list = parseSetList(readPreference(key, "[]"));
 let at = -1;
@@ -153,6 +154,10 @@ function drawButtons() {
   playerButton.setAttribute("aria-checked", String(playerShown()));
   filmButton.textContent = filming() ? "Stop and save video" : "Film a video";
   filmButton.setAttribute("aria-pressed", String(filming()));
+  filmButtons.forEach((button) => {
+    button.setAttribute("aria-pressed", String(filming()));
+    button.setAttribute("aria-label", filming() ? "Stop and save the video" : "Film a video");
+  });
   document.body.classList.toggle("is-filming", filming());
 }
 
@@ -171,7 +176,7 @@ export function connectStage() {
   find("#set-next").addEventListener("click", () => stepSong(1));
   audienceButton.addEventListener("click", toggleAudience);
   playerButton.addEventListener("click", () => setPlayerShown(!playerShown()));
-  filmButton.addEventListener("click", toggleFilm);
+  [filmButton, ...filmButtons].forEach((button) => button.addEventListener("click", toggleFilm));
   checkButton.addEventListener("click", toggleCheck);
   find("#stop-all-button").addEventListener("click", stopEverything);
   onAudienceChange(drawButtons);

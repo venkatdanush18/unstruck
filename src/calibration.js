@@ -23,13 +23,10 @@ const patience = 9000;
 // The meter covers 0 to 1.2 palm widths between thumb and index finger.
 const meterRange = 1.2;
 
-// The first time somebody plays, Unstruck offers to get to know the hand. Only once, and never in front of the band.
-// Nobody has to do it before the first song: "Just tap" works with any hand.
-export function offerFit() {
-  if (readPreference("unstruck-fit-offered") || !state.landmarker || state.academyMode || state.atHome || state.anyTap) return;
-  savePreference("unstruck-fit-offered", "1");
-  openCalibration();
-}
+// The first start (setup.js) waits for the end of the fitting. closed(fitted) is called once.
+let closed = null;
+let fitted = false;
+export const onFitClosed = (action) => { closed = action; };
 
 export function openCalibration() {
   if (!state.landmarker) {
@@ -41,6 +38,7 @@ export function openCalibration() {
     return;
   }
   state.calibrationRun = null;
+  fitted = false;
   calibrationCopy.textContent = "Hold one hand toward the camera. First we learn your pinch, then you tap each finger three times. After that, gentle taps count too.";
   calibrationStatus.textContent = sentence("THREE QUICK STEPS · ABOUT 20 SECONDS");
   calibrationProgress.style.width = "0%";
@@ -61,6 +59,9 @@ export function closeCalibration() {
   calibrationPanel.classList.remove("is-open");
   calibrationPanel.setAttribute("aria-hidden", "true");
   resizeCanvas();
+  const action = closed;
+  closed = null;
+  action?.(fitted);
 }
 
 // Shows the live gap between thumb and finger against the current threshold, so a player can see why a pinch did or did not count.
@@ -138,7 +139,8 @@ function collectTaps(hand, now) {
   if (run.finger < 5) { askFinger(); return; }
   const fit = run.learned.fit();
   const missed = fingerNames.filter((_, finger) => !run.caught[finger]);
-  if (missed.length < 5) { savePreference(fitKey, JSON.stringify(fit)); useFit(fit); }
+  fitted = missed.length < 5;
+  if (fitted) { savePreference(fitKey, JSON.stringify(fit)); useFit(fit); }
   run.finger = -1;
   [...fingerRow.children].forEach((mark, finger) => { mark.classList.remove("is-now"); mark.classList.toggle("is-done", run.caught[finger]); mark.querySelector("i").textContent = run.caught[finger] ? "✓" : "–"; });
   state.calibrationRun = null;

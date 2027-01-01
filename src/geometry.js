@@ -32,3 +32,17 @@ export function stringCrossing(previous, current, start, end) {
 export function neckAngle(body, neck) {
   return Math.atan2(body.x - neck.x, neck.y - body.y);
 }
+
+// The nearest place on any of the boxes ({ point, left, right, top, bottom }, or { point, radius, height } for drums), or null when none is within reach.
+export function nearestEdge(point, targets, reach) {
+  let best = null;
+  for (const target of targets) {
+    const [left, right, top, bottom] = target.left === undefined
+      ? [target.point.x - target.radius, target.point.x + target.radius, target.point.y - target.height, target.point.y + target.height]
+      : [target.left, target.right, target.top, target.bottom];
+    const place = { x: Math.max(left, Math.min(right, point.x)), y: Math.max(top, Math.min(bottom, point.y)) };
+    const distance = Math.hypot(place.x - point.x, place.y - point.y);
+    if (distance <= reach && (!best || distance < best.distance)) best = { ...place, distance, target };
+  }
+  return best;
+}

@@ -1,7 +1,8 @@
 // Keyboard and foot-pedal control. Pedals that send keys (page turners, MIDI-to-key adapters) use the same map.
+import { toggleFilm } from "./audience.js";
 import { closeCalibration, openCalibration } from "./calibration.js";
 import { toggleDiagnostics } from "./diagnostics.js";
-import { calibrationPanel, guidePanel, launchInstrumentButtons, quickStartButton, rack, stagePanel, startButton, toneControls } from "./dom.js";
+import { calibrationPanel, guidePanel, launchInstrumentButtons, launchPlayButton, quickStartButton, rack, stagePanel, startButton, toneControls } from "./dom.js";
 import { resetVoiceGesture, toggleVoiceLock } from "./gestures.js";
 import { setMetronome, setTempo, startRecording, stopRecording, toggleLoop, undoLayer } from "./looper.js";
 import { kickPedal } from "./play.js";
@@ -43,6 +44,7 @@ export function toggleCalibration() {
 const actions = {
   r: () => state.recording ? stopRecording() : startRecording(),
   l: toggleLoop,
+  v: toggleFilm,
   u: undoLayer,
   g: () => toggleStagePanel(),
   x: stopEverything,
@@ -70,7 +72,7 @@ function closeTopPanel() {
   else if (rack.classList.contains("is-open")) toggleSound(false);
   else if (stagePanel.classList.contains("is-open")) toggleStagePanel(false);
   else if (state.academyMode) closeLessons();
-  else if (state.learning) goHome();
+  else if (state.learning || state.daily) goHome();
 }
 
 // Learning needs few keys, and none that would change the instrument under the song.
@@ -80,6 +82,7 @@ const learnActions = {
   arrowdown: () => changeSpeed(-1),
   w: () => begin({ mode: { tap: "wait", wait: "time", time: "tap" }[learn.mode], listening: false }),
   l: () => begin({ listening: !learn.listening }),
+  v: toggleFilm,
   d: toggleDiagnostics,
   x: stopEverything,
 };
@@ -105,6 +108,7 @@ export function handleKeyDown(event) {
       if (key === "enter" && !event.target.closest?.("button")) document.querySelector("#launch-join-button").click();
       return;
     }
+    if (key === "enter" && launchMode() === "stage" && !event.target.closest?.("button")) { launchPlayButton.click(); return; }
     if (digit === "0") { if (launchMode() === "stage") startButton.click(); }
     else if (digit) { if (Number(digit) <= instrumentModes.size) launchInstrumentButtons[Number(digit) - 1].click(); }
     else if (key === "a") quickStartButton.click();
@@ -112,6 +116,7 @@ export function handleKeyDown(event) {
   }
   if (key === "o") { if (state.poweredOff) turnOn(); else turnOff(); event.preventDefault(); return; }
   if (state.poweredOff) return;
+  if (state.daily) return;
   if (state.learning) {
     // Enter on a focused button already presses that button.
     if (key === "enter" && event.target.closest?.("button")) return;

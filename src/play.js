@@ -4,10 +4,11 @@ import { guitarFretCopy, guitarNoteCopy } from "./dom.js";
 import { fingerDrums, fingerStrings, newFingers, readFingers } from "./fingers.js";
 import { bolOf, handDrumFingers, indianVoices, sitarFingers, sitarFreeCount, sitarStrings, sitarZoneCount, swara } from "./indian.js";
 import { slideSitar, stopDrone } from "./indian-sounds.js";
-import { pointSegmentDistance, segmentCrossing } from "./geometry.js";
+import { nearestEdge, pointSegmentDistance, segmentCrossing } from "./geometry.js";
 import {
   bassVoicing, chordsInKey, chordZoneAt, frequencyOf, guitarVoicing, leadVoicing, powerVoicing, snapKey, triadFrom,
 } from "./harmony.js";
+import { showMiss } from "./misses.js";
 import { fretForPosition, guitarNoteName } from "./music.js";
 import { academyLessons, guitarStringNames, guitarTuning, instrumentInstructions, instrumentModes, scaleModes, state, voiceMarks, voiceNames } from "./state.js";
 import { hideHint, showHint } from "./ui.js";
@@ -291,7 +292,7 @@ function pickStrings(mode, hand, own, notes, segments, now, hologram) {
     const share = Math.max(0.6, Math.min(0.94, pointSegmentDistance(hand.fingertips[finger], start, end).t));
     return { x: start.x + (end.x - start.x) * share, y: start.y + (end.y - start.y) * share };
   };
-  state.fingerLights = strings.flatMap((string, finger) => string === null ? [] : [{ from: hand.fingertips[finger], to: spotOf(finger), name: noteName(notes[string]), level: finger === 2, near: own.reading.near[finger] }]);
+  state.fingerLights = strings.flatMap((string, finger) => string === null ? [] : [{ from: hand.fingertips[finger], to: spotOf(finger), string, name: noteName(notes[string]), level: finger === 2, near: own.reading.near[finger] }]);
   const played = read.played.filter(({ finger }) => strings[finger] !== null);
   if (!played.length || now - (own.wholeStrum?.at ?? -Infinity) < 180) return false;
   played.forEach(({ finger, force }, order) => {
@@ -588,7 +589,8 @@ function playPiano(hands, now, hologram) {
     const keys = new Set();
     for (const { tip } of chosen) {
       const key = keyUnder(tip, targets, hologram);
-      if (key === null) continue;
+      // Beside the keys, but near enough that it was meant for one.
+      if (key === null) { if (tip === strongest.tip) showMiss(tip, nearestEdge(tip, targets, px(150)), now); continue; }
       (state.assist && wholeHand ? triadFrom(key, lowestKey, scaleNotes(), targets.length) : [key]).forEach((index) => keys.add(index));
       strike(tip, now, velocity);
     }
@@ -702,6 +704,7 @@ function playDrums(hands, now, hologram) {
         // A clear stroke that lands just beside a drum was meant for it.
         // Unless another one lies straight below: then the hand is still on its way there.
         || (reachable.some((other) => Math.abs(other.point.x - ahead.x) < other.radius * 0.85 && other.point.y > ahead.y) ? null : hologram.hitTest(ahead, reachable, 1.35));
+      if (!target && !hit.size) showMiss(point, nearestEdge(point, targets, px(120)), now);
       if (!target || hit.has(target.id)) continue;
       const key = `${hand.id}-${target.id}`;
       if (now - (drumCooldown.get(key) || -Infinity) < 60) continue;
@@ -756,6 +759,13 @@ function tapAnywhere(mode, hands, now) {
 }
 
 export function updateInstrumentGestures(hands, now, hologram = state.instrumentHologram, practice = false) {
+  if (state.drill) {
+    for (const hand of hands) {
+      const { played: taps } = readFingers(memoryOf(hand).reading ??= newFingers(), hand, now);
+      if (taps.length) state.drill(hand.id, taps, now);
+    }
+    return false;
+  }
   const mode = practice ? academyLessons[state.academyLessonIndex]?.voice : state.activeMode;
   if (!hologram || !instrumentModes.has(mode) || hologram.getInstrument() !== mode) return false;
   if (!placeInstrument(hands, now, hologram, mode)) {
