@@ -191,6 +191,6 @@ updateAcademyLaunchCopy();
 startLaunchPreview();
 // Load tracking while the player is still reading, so the first gesture works right away. A failure here is retried and reported on start.
 window.setTimeout(async () => {
-  await Promise.race([prepareStage(), new Promise((resolve) => { window.setTimeout(resolve, 3000); })]);
-  loadHandTracker().catch(() => {});
-}, 400);
+  await loadHandTracker().catch(() => {});
+  if (!state.stageStarted) prepareStage();
+}, 100);

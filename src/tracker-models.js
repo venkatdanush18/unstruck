@@ -16,7 +16,7 @@ async function create(Landmarker, fileset, options, name) {
 
 // The first picture costs seconds, because the graphics driver builds every step of the model for it. An empty picture does that
 // while the player still reads the start screen. Later it would freeze the instrument that has just opened.
-function warm(...models) {
+export function warm(...models) {
   try {
     const empty = new OffscreenCanvas(640, 360);
     empty.getContext("2d").fillRect(0, 0, empty.width, empty.height);
@@ -36,6 +36,6 @@ export async function loadModels() {
     baseOptions: { modelAssetPath: bodyModel, delegate: "GPU" }, runningMode: "VIDEO", numPoses: 1,
     minPoseDetectionConfidence: 0.48, minPosePresenceConfidence: 0.46, minTrackingConfidence: 0.48, outputSegmentationMasks: false,
   }, "body");
-  warm(hands, body);
+  warm(hands);
   return { hands, body };
 }

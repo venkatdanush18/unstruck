@@ -146,7 +146,7 @@ function ensureInstrumentHologram() {
   return hologramLoading;
 }
 
-// The graphics of the first instrument are made while the player still reads. Hand tracking starts after that:
+// The graphics of the first instrument are made while the player still reads, after hand tracking is ready:
 // both at once on one graphics chip made the page stand still for seconds when the first instrument opened.
 export const prepareStage = () => ensureInstrumentHologram().then((hologram) => hologram.prepare()).catch((error) => console.warn("The instruments load later", error));
 

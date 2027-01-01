@@ -27,7 +27,7 @@ All notable changes to Unstruck are documented in this file.
 ### Fixed
 - Hand tracking gets ready on the start screen too. Before, its first picture could freeze the screen for seconds while somebody had just started to play.
 - Players no longer turn with a small jump on every second beat.
-- Opening the first instrument no longer makes the picture stand still. Its graphics are made on the start screen, before hand tracking starts using the same graphics chip.
+- Opening the first instrument no longer makes the picture stand still. Its graphics are made on the start screen, after hand tracking is ready, because both use the same graphics chip.
 - The band stage and the other instruments are prepared a little at a time.
 - The holograms and the labels use fewer pixels on very sharp screens.
 
@@ -53,6 +53,11 @@ All notable changes to Unstruck are documented in this file.
 - Speeds are measured with the time the camera took each picture, where the browser tells it.
 - Rings and threads of light glide on between two camera pictures.
 - The stage behind a player is drawn with less work, and the start screen gives up fine edges before smooth movement.
+
+### Added: apps to download
+- **Unstruck as an app** for Mac, Windows and Linux, with nothing else to install. See the [download page](https://venkatdanush18.github.io/unstruck/download.html).
+- **Bring Work Over from Browser** in the Mac app copies recordings, stars, the set list and setups from the old browser copy.
+- A [guide](docs/GUIDE.md) with every key and setting, and new project pages.
 
 ## [1.4.0] - 2026-12-31
 

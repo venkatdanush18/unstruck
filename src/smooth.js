@@ -11,6 +11,7 @@ const button = document.querySelector("#smooth-button");
 const pacer = createPacer();
 let onChange = () => {};
 let tracked = false;
+let waitingSince = 0;
 export let smoothLevel = rememberedLevel(readPreference(key), Date.now());
 
 export function applySmooth() {
@@ -28,12 +29,18 @@ function setLevel(level) {
   onChange();
 }
 
-export const restPacer = (time = 2500) => pacer.rest(performance.now(), time);
+export const restPacer = (time = 1500) => pacer.rest(performance.now(), time);
 
 export function keepPace(now, trackingTime) {
   if (document.hidden || smoothLevel >= highest) return;
-  // While hand tracking is still loading, late pictures say nothing about the computer.
-  if (!state.landmarker) { tracked = false; return; }
+  // While hand tracking is still loading, late pictures say little about the computer. But on a busy one they are the reason
+  // that it never finishes, so after a few seconds the drawing makes room for it.
+  if (!state.landmarker) {
+    tracked = false;
+    waitingSince ||= now;
+    if (now - waitingSince > 6000 && pacer.picture(now, 0)) setLevel(smoothLevel + 1);
+    return;
+  }
   if (!tracked) { tracked = true; restPacer(3000); }
   if (pacer.picture(now, trackingTime)) setLevel(smoothLevel + 1);
 }
