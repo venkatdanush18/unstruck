@@ -12,7 +12,7 @@
 [![Checks](https://img.shields.io/github/actions/workflow/status/venkatdanush18/unstruck/ci.yml?branch=main&style=flat-square&label=checks)](https://github.com/venkatdanush18/unstruck/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Venkat's_Tech_OSL_1.0-1d1d20?style=flat-square)](LICENSE)
 
-<img src="docs/images/start.jpg" alt="The Unstruck start screen: seven players on a concert stage. Click one to take that place." width="100%">
+<img src="docs/images/start.jpg" alt="The Unstruck start screen: a guitar made of light, Play now, and every instrument in a row below" width="100%">
 
 </div>
 
