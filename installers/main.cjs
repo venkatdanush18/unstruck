@@ -103,10 +103,18 @@ async function selfTest() {
   setTimeout(() => app.exit(1), 60000);
   await new Promise((resolve) => main.webContents.once("did-finish-load", resolve));
   await new Promise((resolve) => setTimeout(resolve, 6000));
-  const result = await main.webContents.executeJavaScript(`({ title: document.title, secure: isSecureContext,
-    camera: Boolean(navigator.mediaDevices), button: document.getElementById("launch-join-button")?.offsetWidth > 0 })`);
+  // "Play now" is in the page itself. The song list is made by the app's code, so it only appears when that runs.
+  const result = await main.webContents.executeJavaScript(`(async () => {
+    const press = (mode) => document.querySelector('[data-launch-mode="' + mode + '"]').click();
+    const play = document.getElementById("launch-play-button")?.offsetWidth > 0;
+    press("learn");
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    const songs = [...document.querySelectorAll("#launch-songs button")].filter((button) => button.offsetWidth > 0).length;
+    press("stage");
+    return { title: document.title, secure: isSecureContext, camera: Boolean(navigator.mediaDevices), play, songs };
+  })()`);
   console.log(`self-test ${JSON.stringify(result)}`);
-  app.exit(result.title === "Unstruck" && result.secure && result.camera && result.button ? 0 : 1);
+  app.exit(result.title === "Unstruck" && result.secure && result.camera && result.play && result.songs > 0 ? 0 : 1);
 }
 
 if (!app.requestSingleInstanceLock()) app.quit();
